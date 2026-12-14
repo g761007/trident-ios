@@ -34,7 +34,7 @@ brew install --cask g761007/tap/trident-ios
 **[Download for Mac](https://github.com/g761007/trident-ios/releases/latest)** · Free · MIT · Signed and notarized
 
 - **Always know what goes where.** The bottom bar names the exact build and the devices it will go to, before you press Install.
-- **Up to 3 devices at once.** One device failing never stops the others.
+- **Check as many devices as you like.** Up to 3 install at the same time and the rest wait their turn. One device failing never stops the others.
 - **Problems caught before installing.** iOS too old, device missing from the provisioning profile, expired profile, iPhone-only app on an iPad.
 - **Results you can act on.** Each device shows what happened, why, and what to do next. Retry notices when Xcode has built something newer.
 
@@ -57,7 +57,7 @@ Trident uses Apple's `xcrun devicectl`, which comes with Xcode, with `ios-deploy
 ## Features
 
 - **Which build goes where:** the bottom bar names the build and devices; results stay on their app's page. [More](docs/usage.md#what-trident-does-for-you)
-- **Several devices at once:** up to 3 installs at the same time; `ios-deploy` and Wi-Fi devices install one at a time. [More](docs/usage.md#what-trident-does-for-you)
+- **Several devices at once:** any number of devices; up to 3 install at the same time and the rest queue ([adjustable](docs/advanced-settings.md#installs-at-the-same-time)). `ios-deploy` and Wi-Fi devices install one at a time. [More](docs/usage.md#what-trident-does-for-you)
 - **Checks before installing:** minimum iOS, iPhone or iPad, provisioning profile devices and expiry, with *Install anyway* per device, app and build. [More](docs/usage.md#what-trident-does-for-you)
 - **Clear results:** one row per device with the cause of a failure and the next step. [Troubleshooting](docs/troubleshooting.md)
 - **Retry with the newer build:** if Xcode built again, the Retry button shows the new build number first. [More](docs/usage.md#how-to-use)

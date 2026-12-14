@@ -34,7 +34,7 @@ brew install --cask g761007/tap/trident-ios
 **[下載 Mac 版](https://github.com/g761007/trident-ios/releases/latest)** · 免費 · MIT · 已簽章並經公證
 
 - **永遠知道裝到哪裡。** 按「安裝」之前，底部那一列就寫明是哪個 build、要裝到哪幾支手機。
-- **最多 3 支同時裝。** 一支失敗不會擋住其他支。
+- **要裝幾支都可以。** 最多 3 支同時裝，其他的依序排隊；一支失敗不會擋住其他支。
 - **裝之前先檢查。** iOS 版本太舊、描述檔沒包含這支手機、描述檔過期、只支援 iPhone 的 App 裝到 iPad。
 - **結果說得清楚。** 每支手機都寫出發生什麼事、原因和下一步。Xcode 已經建好新版時，重試會先提醒你。
 
@@ -59,7 +59,7 @@ Trident 使用 Apple 的 `xcrun devicectl`（隨 Xcode 安裝）；iOS 16 以前
 ## 功能
 
 - **哪個 build 裝到哪裡：** 底部那一列寫出 build 和手機；結果留在該 App 的頁面。[說明（英文）](docs/usage.md#what-trident-does-for-you)
-- **多支同時裝：** 最多 3 支同時；`ios-deploy` 和 Wi‑Fi 手機一次一支。[說明（英文）](docs/usage.md#what-trident-does-for-you)
+- **多支同時裝：** 勾幾支都可以，最多 3 支同時裝，其他的排隊（[可調整，英文](docs/advanced-settings.md#installs-at-the-same-time)）；`ios-deploy` 和 Wi‑Fi 手機一次一支。[說明（英文）](docs/usage.md#what-trident-does-for-you)
 - **裝之前先檢查：** 最低 iOS 版本、iPhone 或 iPad、描述檔包含的手機與到期日；「仍要安裝」只對這支手機 × 這個 App × 這個 build 有效。[說明（英文）](docs/usage.md#what-trident-does-for-you)
 - **結果清楚：** 每支手機一列，寫出失敗原因和下一步。[疑難排解（英文）](docs/troubleshooting.md)
 - **重試會用新的 build：** Xcode 又建了新版時，重試按鈕會先寫出新的 build 編號，例如「重試 → (319)」。[說明（英文）](docs/usage.md#how-to-use)
