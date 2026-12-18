@@ -135,8 +135,17 @@ extension AppState {
         c.neverInstalled = currentRecord == nil && checkedDeviceIDs.isEmpty
         let rows = tableRows.filter(\.isChecked)
         c.offlineNames = rows.filter { $0.device == nil }.map(\.name)
-        let skipped = Set(plan.jobs.filter { if case .skipped = $0.state { return true }; return false }.map(\.id))
+        let skippedJobs = plan.jobs.filter { if case .skipped = $0.state { return true }; return false }
+        // Skipped only because the build is the other kind: said once, with "Use Simulator Build".
+        let mismatched = skippedJobs.filter {
+            InstallGate.deviceBlockReason($0.device) == nil && InstallGate.neededPlatform(for: $0.device, build: appInfo?.platform) != nil
+        }
+        let skipped = Set(skippedJobs.map(\.id)).subtracting(mismatched.map(\.id))
         c.blockedNames = rows.filter { skipped.contains($0.id) }.map(\.name)
+        if let first = mismatched.first, let needs = InstallGate.neededPlatform(for: first.device, build: appInfo?.platform) {
+            let ids = Set(mismatched.map(\.id))
+            c.platformMismatch = (rows.filter { ids.contains($0.id) }.map(\.name), needs, switchBuild(for: first.device)?.appURL.path)
+        }
         if let batch = pageBatch {
             let failed = batch.jobs.compactMap { job -> (name: String, reason: String)? in
                 if case .failed(let error, _) = job.phase { return (job.device.name, error.title) }

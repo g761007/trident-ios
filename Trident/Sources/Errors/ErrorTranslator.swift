@@ -5,7 +5,7 @@
 
 import Foundation
 
-/// Turns raw devicectl / ios-deploy failures into a title and a next step.
+/// Turns raw devicectl / ios-deploy / simctl failures into a title and a next step.
 /// Unknown failures keep the tool's own message; the raw output is always kept for the log.
 ///
 /// Evidence for each rule:
@@ -42,6 +42,11 @@ nonisolated enum ErrorTranslator {
     /// GUESSED: wording when devicectl's --timeout is hit.
     static let timeoutNeedles = ["timed out", "timeout", "time out"]
 
+    /// simctl wording for a simulator that is gone or no longer booted.
+    /// "invalid device" is verified (Xcode 27.2, unknown UDID); the shutdown wording is GUESSED.
+    static let simulatorNotRunningNeedles = ["invalid device", "current state: shutdown", "device is not booted",
+                                             "no devices are booted"]
+
     // MARK: - Entry points
 
     static func translate(devicectl info: DevicectlBackend.ErrorInfo?, output: String, device: Device?,
@@ -63,6 +68,24 @@ nonisolated enum ErrorTranslator {
         let fallback = lastErrorLine.map { String($0).trimmingCharacters(in: .whitespaces) }
             ?? "Install failed (ios-deploy exit code \(exitStatus))"
         return translate(text: output, raw: raw, device: device, fallbackTitle: fallback)
+    }
+
+    /// simctl has no JSON errors: its text is matched. The title is simctl's own message line,
+    /// e.g. the line after "An error was encountered processing the command (domain=…, code=…):".
+    static func translate(simctlOutput output: String, exitStatus: Int32, device: Device?,
+                          fallbackTitle: String = "Install failed") -> DeployError {
+        let raw = String(output.suffix(4000))
+        let lower = output.lowercased()
+        if simulatorNotRunningNeedles.contains(where: lower.contains) {
+            return make(.simulatorNotRunning, device: device, raw: raw)
+        }
+        let lines = output.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let message = lines.firstIndex { $0.hasPrefix("An error was encountered processing the command") }
+            .flatMap { $0 + 1 < lines.count ? lines[$0 + 1] : nil }
+            ?? lines.last
+        let title = message.map { $0.count > 160 ? String($0.prefix(160)) + "…" : $0 }
+            ?? "\(fallbackTitle) (simctl exit code \(exitStatus))"
+        return translate(text: output, raw: raw, device: device, fallbackTitle: title)
     }
 
     static func translate(text: String, raw: String, device: Device?, fallbackTitle: String) -> DeployError {
@@ -107,6 +130,9 @@ nonisolated enum ErrorTranslator {
         case .wifiTimeout:
             (title, recovery) = (String(localized: "The Wi-Fi install to \(name) timed out"),
                                  String(localized: "Wi-Fi installs can be slow or drop. Keep the device awake and near the router, or use a USB cable."))
+        case .simulatorNotRunning:
+            (title, recovery) = (String(localized: "\(name) is not running"),
+                                 String(localized: "Start the simulator in Xcode or the Simulator app, then refresh devices."))
         case .toolMissing:
             (title, recovery) = (String(localized: "No install tool found"), String(localized: "Install Xcode (provides devicectl), or run: brew install ios-deploy"))
         case .unknown:

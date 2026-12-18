@@ -88,4 +88,35 @@ struct ErrorTranslatorTests {
         #expect(ErrorTranslator.make(.deviceLocked, device: usb, raw: "").title == "Test iPhone is locked")
         #expect(ErrorTranslator.make(.deviceLocked, device: nil, raw: "").title == "the device is locked")
     }
+
+    // MARK: simctl (text only, no JSON)
+
+    let sim = Device(id: "S", name: "Test Sim", osVersion: "27.0", connection: .simulator, backend: .simctl)
+
+    /// Verified on Xcode 27.2 with an unknown UDID: "Invalid device: <udid>", exit code 148.
+    @Test func aSimulatorThatIsGoneOrShutDownSaysToStartIt() {
+        let gone = ErrorTranslator.translate(simctlOutput: "Invalid device: 0A000000-0000-4000-8000-000000000009", exitStatus: 148, device: sim)
+        #expect(gone.kind == .simulatorNotRunning)
+        #expect(gone.title == "Test Sim is not running")
+        #expect(gone.recovery.contains("Simulator app"))
+        #expect(gone.raw.contains("Invalid device"))
+        // GUESSED wording for a shut-down simulator.
+        let off = "An error was encountered processing the command (domain=com.apple.CoreSimulator.SimError, code=405):\nUnable to lookup in current state: Shutdown"
+        #expect(ErrorTranslator.translate(simctlOutput: off, exitStatus: 149, device: sim).kind == .simulatorNotRunning)
+    }
+
+    @Test func anUnknownSimctlErrorShowsItsMessageLine() {
+        let output = """
+        An error was encountered processing the command (domain=IXUserPresentableErrorDomain, code=4):
+        This app needs to be updated by the developer to work on this version of iOS.
+        Underlying error (domain=SomeDomain, code=1):
+        	Details
+        """
+        let error = ErrorTranslator.translate(simctlOutput: output, exitStatus: 4, device: sim)
+        #expect(error.kind == .unknown)
+        #expect(error.title == "This app needs to be updated by the developer to work on this version of iOS.")
+        #expect(error.raw.contains("IXUserPresentableErrorDomain"))
+        #expect(ErrorTranslator.translate(simctlOutput: "", exitStatus: 2, device: sim).title == "Install failed (simctl exit code 2)")
+    }
 }
+

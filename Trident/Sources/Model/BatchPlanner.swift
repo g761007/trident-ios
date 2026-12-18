@@ -21,12 +21,22 @@ nonisolated enum BatchPlanner {
     ///   - app: the app's Info.plist values, or nil when unreadable (preflight is then skipped).
     ///   - overrides: devices whose preflight problem the user chose to ignore ("Install Anyway").
     ///   - profile: the app's embedded provisioning profile, or nil (profile checks are then skipped).
+    ///   - buildPlatforms: the kinds of build (device, simulator) found for this app, so a device
+    ///     skipped for the other kind is told whether it can switch builds.
+    ///   - appName: the app's name for the "no simulator build" reason.
     static func plan(checked: Set<String>, devices: [Device], appURL: URL?, app: AppBundleInfo?,
                      profile: ProvisioningProfile? = nil, overrides: Set<String> = [], isBusy: Bool,
+                     buildPlatforms: Set<BuildPlatform> = [], appName: String? = nil,
                      now: Date = Date()) -> BatchPlan {
         let targets = devices.filter { checked.contains($0.id) }
+        let name = appName ?? app?.displayName ?? appURL?.deletingPathExtension().lastPathComponent ?? ""
         let jobs = targets.map { device -> DeviceJob in
             if let reason = InstallGate.deviceBlockReason(device) {
+                return DeviceJob(device: device, state: .skipped(reason: reason, canOverride: false))
+            }
+            let needed = InstallGate.neededPlatform(for: device, build: app?.platform)
+            if let reason = InstallGate.platformBlockReason(device, build: app?.platform, appName: name,
+                                                            neededBuildExists: needed.map(buildPlatforms.contains) ?? false) {
                 return DeviceJob(device: device, state: .skipped(reason: reason, canOverride: false))
             }
             if let app, !overrides.contains(device.id), let problem = Preflight.problem(device: device, app: app, profile: profile, now: now) {

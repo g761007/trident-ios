@@ -38,6 +38,18 @@ nonisolated enum UIText {
     static func failed(_ names: String) -> String { String(localized: "\(names) failed: see the rows") }
     static func someOffline(_ names: String) -> String { String(localized: "\(names) not connected · will be skipped") }
     static func preflightSkipped(_ names: String) -> String { String(localized: "\(names) stopped by the preflight check") }
+    /// Simulators checked while a device build is chosen (one kind of build per batch).
+    static func needsSimulatorBuild(_ devices: [String]) -> String {
+        if devices.count == 1 { return String(localized: "\(devices[0]) needs a simulator build") }
+        return String(localized: "\(names(devices)) need a simulator build")
+    }
+    /// Phones checked while a simulator build is chosen.
+    static func needsDeviceBuild(_ devices: [String]) -> String {
+        if devices.count == 1 { return String(localized: "\(devices[0]) needs a device build") }
+        return String(localized: "\(names(devices)) need a device build")
+    }
+    static var useSimulatorBuild: String { String(localized: "Use Simulator Build") }
+    static var useDeviceBuild: String { String(localized: "Use Device Build") }
 
     // The build changed.
 

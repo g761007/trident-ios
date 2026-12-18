@@ -10,7 +10,7 @@ extension AppState {
         BuildScanner.derivedDataRoots() + extraBuildFolders.map { URL(fileURLWithPath: $0, isDirectory: true) }
     }
 
-    /// Scans for recent device builds off the main thread. When a build is still being
+    /// Scans for recent device and simulator builds off the main thread. When a build is still being
     /// written, scans again once it has settled. Never installs anything.
     func rescanBuilds() {
         let roots = buildSearchRoots
@@ -53,11 +53,13 @@ extension AppState {
     }
 
     /// A newer build of the current app at another path (e.g. Release), offered with "Switch".
+    /// Only of the same kind: a newer simulator build never replaces a device build by itself.
     var newerBuildElsewhere: BuildCandidate? {
         guard let bundleID = currentBundleID, let appURL else { return nil }
         let currentDate = appInfo?.buildDate ?? .distantPast
+        let platform = appInfo?.platform ?? .device
         return builds(of: bundleID).first {
-            $0.appURL.standardizedFileURL != appURL.standardizedFileURL && $0.buildDate > currentDate
+            $0.appURL.standardizedFileURL != appURL.standardizedFileURL && $0.buildDate > currentDate && $0.platform == platform
         }
     }
 

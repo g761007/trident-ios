@@ -56,6 +56,8 @@ struct StatusLineTests {
             UIText.justBuilt("319"), UIText.newerBuildElsewhere(configuration: "Release", build: "320"),
             UIText.groupUsedForOtherApp("Orbit Notes"), UIText.imported(groups: 2, apps: 3),
             UIText.emptySlot(3, removed: "Orbit Notes"), UIText.unusedSlot(9),
+            UIText.needsSimulatorBuild(["Test Sim A"]), UIText.needsSimulatorBuild(["Test A", "Test B"]),
+            UIText.needsDeviceBuild(["Test A"]),
         ]
         for m in messages {
             #expect(m.count <= 45, "\(m.count) characters: \(m)")
@@ -200,4 +202,26 @@ struct StatusLineTests {
         #expect(UIText.notification(app: "Lumen 4.2.0 (318)", c) == "Lumen 4.2.0 (318): 2/3 installed · 1 skipped")
         #expect(UIText.mixedBuildsTag([("318", 1), ("319", 1)]) == "Mixed builds: 318 ×1 · 319 ×1")
     }
+
+    // MARK: Simulators (1.4): one kind of build per batch
+
+    @Test func simulatorsCheckedWithADeviceBuildOfferTheSimulatorBuild() throws {
+        let items = StatusLine.items(context {
+            $0.willInstall = 1
+            $0.platformMismatch = (["Test Sim A"], .simulator, "/DD/Lumen-x/Build/Products/Debug-iphonesimulator/Lumen.app")
+        })
+        let item = try #require(items.first { $0.text == "Test Sim A needs a simulator build" })
+        #expect(item.level == .skipped && item.isWarning)
+        #expect(item.action == .useBuild(path: "/DD/Lumen-x/Build/Products/Debug-iphonesimulator/Lumen.app"))
+        #expect(item.actionTitle == "Use Simulator Build")
+    }
+
+    @Test func withoutABuildToSwitchToThereIsNoAction() throws {
+        let items = StatusLine.items(context {
+            $0.platformMismatch = (["Test A", "Test B"], .device, nil)
+        })
+        let item = try #require(items.first { $0.text == "Test A and Test B need a device build" })
+        #expect(item.action == nil && item.actionTitle == nil)
+    }
 }
+

@@ -54,7 +54,24 @@ extension AppState {
     /// Which checked devices the next batch installs to or skips.
     var plan: BatchPlan {
         BatchPlanner.plan(checked: checkedDeviceIDs, devices: devices, appURL: appURL, app: appInfo,
-                          profile: appProfile, overrides: activeOverrideIDs, isBusy: isInstalling)
+                          profile: appProfile, overrides: activeOverrideIDs, isBusy: isInstalling,
+                          buildPlatforms: buildPlatforms, appName: currentAppName)
+    }
+
+    /// Why a device can't take the chosen build (a simulator and a device build, or the other
+    /// way round), or nil.
+    func platformBlockReason(for device: Device) -> String? {
+        let needed = InstallGate.neededPlatform(for: device, build: appInfo?.platform)
+        return InstallGate.platformBlockReason(device, build: appInfo?.platform, appName: currentAppName ?? "",
+                                               neededBuildExists: needed.map(buildPlatforms.contains) ?? false)
+    }
+
+    /// The newest build of the current app the device needs, when the chosen build is the
+    /// other kind ("Use Simulator Build").
+    func switchBuild(for device: Device) -> BuildCandidate? {
+        guard let bundleID = currentBundleID,
+              let needed = InstallGate.neededPlatform(for: device, build: appInfo?.platform) else { return nil }
+        return builds(of: bundleID).first { $0.platform == needed }
     }
 
     /// "Install Anyway" ticked or unticked for this device × app × current build.
@@ -171,7 +188,13 @@ extension AppState {
         case .newBuild(let build):
             appInfo = try? AppBundleInfo.read(appURL: appURL)
             appendLog("=== Retry with the new build (\(build.buildNumber ?? "?")): \(ids.count) device(s) ===")
-            let jobs = batch.jobsForNewBuildRetry(ids)
+            // The build may now be the other kind (device or simulator) than some devices need.
+            let jobs = batch.jobsForNewBuildRetry(ids).map { job -> DeviceJob in
+                guard job.state == .queued, let reason = platformBlockReason(for: job.device) else { return job }
+                appendLog("Skipped: \(reason)", device: job.device)
+                return DeviceJob(device: job.device, state: .skipped(reason: reason, canOverride: false))
+            }
+            guard jobs.contains(where: { $0.state == .queued }) else { return }
             batchOfflineIDs = []
             batchMergesIntoRecord = true
             start(bundleID: bundleID, appURL: appURL, jobs: jobs)

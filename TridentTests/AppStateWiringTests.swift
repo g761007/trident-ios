@@ -239,3 +239,44 @@ struct SidebarSubtitleTests {
         #expect(roster.entries.first?.lastSeen == nil)
     }
 }
+
+/// 1.4 simulators: one kind of build per batch, said once on the status line with the switch.
+@MainActor @Suite(.serialized)
+struct SimulatorStateTests {
+    @Test func aDeviceBuildSkipsTheSimulatorAndOffersItsSimulatorBuild() throws {
+        let dd = FakeDerivedData()
+        let deviceBuild = try dd.app("Lumen", folder: "L-abcdefghijklmnopqrstuvwxyzab", bundleID: "lumen", age: 300)
+        let simBuild = try dd.app("Lumen", folder: "L-abcdefghijklmnopqrstuvwxyzab", config: "Debug-iphonesimulator",
+                                  bundleID: "lumen", age: 600)
+        let store = SettingsStore.temporary()
+        defer { store.removeAll() }
+        let state = AppState(settings: store, loadSettings: false)
+        state.roster.add(bundleID: "lumen", displayName: "Lumen", path: nil, now: Date())
+        state.recentBuilds = BuildScanner.scan(roots: [dd.root], now: dd.now).builds
+        let phone = Device(id: "A", name: "Test A", osVersion: "27.0", connection: .usb, backend: .devicectl)
+        let sim = Device(id: "S", name: "Test Sim", osVersion: "27.0", connection: .simulator, backend: .simctl)
+        state.devices = [phone, sim]
+        state.switchApp(to: "lumen")
+        #expect(state.appURL?.standardizedFileURL == deviceBuild.standardizedFileURL)   // the newest build
+        state.toggleChecked("A")
+        state.toggleChecked("S")
+
+        let c = state.statusContext
+        #expect(c.willInstall == 1)
+        #expect(c.blockedNames.isEmpty)   // not "stopped by the preflight check"
+        let mismatch = try #require(c.platformMismatch)
+        #expect(mismatch.names == ["Test Sim"] && mismatch.needs == .simulator)
+        #expect(mismatch.switchPath.map { URL(fileURLWithPath: $0).standardizedFileURL } == simBuild.standardizedFileURL)
+        #expect(state.platformBlockReason(for: sim) == "Needs a simulator build; this is a device build.")
+        // A newer simulator build is never offered as "a newer build" of the device build.
+        #expect(state.newerBuildElsewhere == nil)
+
+        // "Use Simulator Build": same app, checks kept; now the phone is the one skipped.
+        state.selectApp(try #require(state.switchBuild(for: sim)).appURL, source: "test")
+        #expect(state.appInfo?.platform == .simulator)
+        #expect(state.checkedDeviceIDs == ["A", "S"])
+        #expect(state.plan.jobs.first { $0.id == "S" }?.state == .queued)
+        #expect(state.statusContext.platformMismatch?.needs == .device)
+        #expect(state.platformBlockReason(for: phone) == "Needs a device build; this is a simulator build.")
+    }
+}

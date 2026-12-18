@@ -1,0 +1,28 @@
+{
+  "devicetypes" : [
+    {
+      "productFamily" : "iPhone",
+      "identifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+      "modelIdentifier" : "iPhone18,1",
+      "name" : "iPhone 17 Pro"
+    },
+    {
+      "productFamily" : "iPad",
+      "identifier" : "com.apple.CoreSimulator.SimDeviceType.iPad-Air-11-inch-M3",
+      "modelIdentifier" : "iPad15,3",
+      "name" : "iPad Air 11-inch (M3)"
+    },
+    {
+      "productFamily" : "iPhone",
+      "identifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo",
+      "modelIdentifier" : "iPhone19,4",
+      "name" : "iPhone Duo"
+    },
+    {
+      "productFamily" : "Apple Vision",
+      "identifier" : "com.apple.CoreSimulator.SimDeviceType.Apple-Vision-Pro",
+      "modelIdentifier" : "RealityDevice14,1",
+      "name" : "Apple Vision Pro"
+    }
+  ]
+}

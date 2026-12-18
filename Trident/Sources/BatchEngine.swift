@@ -15,13 +15,15 @@ final class BatchEngine {
     static let defaultMaxConcurrent = 3
 
     /// Devices whose installs never overlap each other, because running them in parallel
-    /// was not verified: ios-deploy (one USB tool process at a time) and Wi-Fi devices.
+    /// was not verified: ios-deploy (one USB tool process at a time), Wi-Fi devices and simulators.
     nonisolated enum SerialLane: Hashable, Sendable {
         case iosDeploy
         case wifi
+        case simulator
 
         static func of(_ device: Device) -> SerialLane? {
             if device.backend == .iosDeploy { return .iosDeploy }
+            if device.connection == .simulator { return .simulator }
             if device.connection == .wifi { return .wifi }
             return nil
         }

@@ -111,6 +111,23 @@ struct BatchEngineTests {
         #expect(BatchEngine.SerialLane.of(device("U")) == nil)
     }
 
+    /// Several simulators at once was not verified, so they install one after the other, while
+    /// USB phones still run in parallel beside them.
+    @Test func simulatorsInstallOneAtATimeBesideUSBPhones() async {
+        let devicectl = FakeBackend()
+        let simctl = FakeBackend(kind: .simctl)
+        let engine = BatchEngine(backendFor: { $0.backend == .simctl ? simctl : devicectl }, logFor: { _ in { _ in } })
+        let sims = ["S1", "S2", "S3"].map { device($0, backend: .simctl, connection: .simulator) }
+        engine.start(appURL: appURL, app: app, jobs: queued(sims + [device("U1"), device("U2")]),
+                     launchAfterInstall: true, maxConcurrent: 5)
+        await engine.waitUntilIdle()
+        #expect(simctl.maxRunning == 1)
+        #expect(simctl.installed == ["S1", "S2", "S3"])
+        #expect(devicectl.maxRunning == 2)
+        #expect(sims.allSatisfy { outcome(engine, $0.id) == "launched" })   // simctl launches after install
+        #expect(BatchEngine.SerialLane.of(sims[0]) == .simulator)
+    }
+
     @Test func oneFailureDoesNotStopTheOthers() async {
         let backend = FakeBackend()
         backend.failing = ["B"]

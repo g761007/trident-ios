@@ -3,10 +3,11 @@ import Testing
 @testable import Trident
 
 struct AppBundleInfoTests {
-    func makeApp(_ plist: [String: Any]?, format: PropertyListSerialization.PropertyListFormat = .xml) throws -> URL {
-        let app = FileManager.default.temporaryDirectory
-            .appendingPathComponent("AppBundleInfoTests-\(UUID().uuidString)")
-            .appendingPathComponent("Demo.app")
+    func makeApp(_ plist: [String: Any]?, format: PropertyListSerialization.PropertyListFormat = .xml,
+                 folder: String? = nil) throws -> URL {
+        var parent = FileManager.default.temporaryDirectory.appendingPathComponent("AppBundleInfoTests-\(UUID().uuidString)")
+        if let folder { parent.appendPathComponent(folder) }
+        let app = parent.appendingPathComponent("Demo.app")
         try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
         if let plist {
             let data = try PropertyListSerialization.data(fromPropertyList: plist, format: format, options: 0)
@@ -70,5 +71,31 @@ struct AppBundleInfoTests {
         try FileManager.default.setAttributes([.modificationDate: signedAt], ofItemAtPath: resources.path)
         try FileManager.default.setAttributes([.modificationDate: plistTime], ofItemAtPath: app.appendingPathComponent("Info.plist").path)
         #expect(try AppBundleInfo.read(appURL: app).buildDate == signedAt)
+    }
+
+    // MARK: Build platform (device or simulator)
+
+    @Test func platformComesFromDTPlatformName() throws {
+        let sim = try makeApp(["CFBundleIdentifier": "x", "DTPlatformName": "iphonesimulator"], folder: "Debug-iphoneos")
+        #expect(try AppBundleInfo.read(appURL: sim).platform == .simulator)   // Info.plist wins over the folder
+        let device = try makeApp(["CFBundleIdentifier": "x", "DTPlatformName": "iphoneos"])
+        #expect(try AppBundleInfo.read(appURL: device).platform == .device)
+    }
+
+    @Test func platformFallsBackToSupportedPlatforms() throws {
+        let sim = try makeApp(["CFBundleIdentifier": "x", "CFBundleSupportedPlatforms": ["iPhoneSimulator"]])
+        #expect(try AppBundleInfo.read(appURL: sim).platform == .simulator)
+        let device = try makeApp(["CFBundleIdentifier": "x", "CFBundleSupportedPlatforms": ["iPhoneOS"]])
+        #expect(try AppBundleInfo.read(appURL: device).platform == .device)
+    }
+
+    @Test func platformFallsBackToTheBuildFolderName() throws {
+        let sim = try makeApp(["CFBundleIdentifier": "x"], folder: "Debug-iphonesimulator")
+        #expect(try AppBundleInfo.read(appURL: sim).platform == .simulator)
+        let device = try makeApp(["CFBundleIdentifier": "x"], folder: "Release-iphoneos")
+        #expect(try AppBundleInfo.read(appURL: device).platform == .device)
+        // A dropped .app with nothing to go on: unknown, and nothing is blocked for it.
+        #expect(try AppBundleInfo.read(appURL: makeApp(["CFBundleIdentifier": "x"])).platform == nil)
+        #expect(try AppBundleInfo.read(appURL: makeApp(["CFBundleIdentifier": "x", "DTPlatformName": "macosx"])).platform == nil)
     }
 }

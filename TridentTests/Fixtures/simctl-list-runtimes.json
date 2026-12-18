@@ -1,0 +1,34 @@
+{
+  "runtimes" : [
+    {
+      "isAvailable" : true,
+      "version" : "27.0",
+      "isInternal" : false,
+      "buildversion" : "24A434",
+      "supportedArchitectures" : [ "arm64" ],
+      "identifier" : "com.apple.CoreSimulator.SimRuntime.iOS-27-0",
+      "platform" : "iOS",
+      "name" : "iOS 27.0"
+    },
+    {
+      "isAvailable" : true,
+      "version" : "27.2",
+      "isInternal" : false,
+      "buildversion" : "24B91014",
+      "supportedArchitectures" : [ "arm64" ],
+      "identifier" : "com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4",
+      "platform" : "iOS",
+      "name" : "iOS 27.2"
+    },
+    {
+      "isAvailable" : true,
+      "version" : "1.1",
+      "isInternal" : false,
+      "buildversion" : "21O209",
+      "supportedArchitectures" : [ "arm64" ],
+      "identifier" : "com.apple.CoreSimulator.SimRuntime.xrOS-1-1",
+      "platform" : "xrOS",
+      "name" : "visionOS 1.1"
+    }
+  ]
+}

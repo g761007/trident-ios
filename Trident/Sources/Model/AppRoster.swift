@@ -26,11 +26,11 @@ nonisolated struct LastSeenBuild: Codable, Equatable, Sendable {
     var configuration: String?
     var builtAt: Date?
 
-    /// "Debug" for ".../Build/Products/Debug-iphoneos/Lumen.app".
+    /// "Debug" for ".../Build/Products/Debug-iphoneos/Lumen.app" and ".../Debug-iphonesimulator/Lumen.app".
     static func configuration(of appURL: URL) -> String? {
         let folder = appURL.deletingLastPathComponent().lastPathComponent
-        guard folder.hasSuffix("-iphoneos") else { return nil }
-        return String(folder.dropLast("-iphoneos".count))
+        guard let platform = BuildPlatform.from(folderOf: appURL) else { return nil }
+        return String(folder.dropLast(platform.folderSuffix.count))
     }
 }
 

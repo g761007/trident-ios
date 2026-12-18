@@ -78,6 +78,9 @@ nonisolated struct StatusContext: Sendable {
     var offlineNames: [String] = []
     /// Checked devices stopped by a device problem or preflight, in table order.
     var blockedNames: [String] = []
+    /// Checked devices that need the other kind of build (a simulator and a device build), the
+    /// kind they need, and the newest such build to switch to.
+    var platformMismatch: (names: [String], needs: BuildPlatform, switchPath: String?)?
     var failedNames: [String] = []
     /// The row's reason when exactly one device failed ("Test A is locked").
     var failedReason: String?
@@ -156,6 +159,12 @@ nonisolated enum StatusLine {
         }
         if !c.blockedNames.isEmpty {
             add(.skipped, warning: true, UIText.preflightSkipped(UIText.names(c.blockedNames)), order: 1)
+        }
+        if let m = c.platformMismatch, !m.names.isEmpty {
+            let simulator = m.needs == .simulator
+            let text = simulator ? UIText.needsSimulatorBuild(m.names) : UIText.needsDeviceBuild(m.names)
+            add(.skipped, warning: true, text, action: m.switchPath.map { .useBuild(path: $0) },
+                title: m.switchPath == nil ? nil : (simulator ? UIText.useSimulatorBuild : UIText.useDeviceBuild), order: 2)
         }
 
         // The build changed (S6 resumed check, mixed builds after a retry).

@@ -69,8 +69,14 @@ struct AppHeaderView: View {
         return parts.joined(separator: " · ")
     }
 
+    /// "Debug", or "Debug · Simulator" for a simulator build.
     private var configuration: String? {
-        state.appURL.flatMap(LastSeenBuild.configuration(of:))
+        guard let config = state.appURL.flatMap(LastSeenBuild.configuration(of:)) else { return nil }
+        return state.appInfo?.platform == .simulator ? Self.withSimulatorMark(config) : config
+    }
+
+    static func withSimulatorMark(_ configuration: String) -> String {
+        configuration + " · " + String(localized: "Simulator")
     }
 
     private var buildMenuTitle: String {
@@ -89,7 +95,8 @@ struct AppHeaderView: View {
                         state.selectApp(build.appURL, source: "build menu")
                     } label: {
                         let isCurrent = build.appURL.standardizedFileURL == state.appURL?.standardizedFileURL
-                        Text("\(isCurrent ? "✓ " : "")\(build.info.versionText ?? "") · \(build.configuration) · \(AppRow.when(build.buildDate))")
+                        let config = build.platform == .simulator ? Self.withSimulatorMark(build.configuration) : build.configuration
+                        Text("\(isCurrent ? "✓ " : "")\(build.info.versionText ?? "") · \(config) · \(AppRow.when(build.buildDate))")
                     }
                 }
             }
