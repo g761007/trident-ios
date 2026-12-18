@@ -7,12 +7,13 @@ struct BuildWatcherPathTests {
         ("/Users/x/Library/Developer/Xcode/DerivedData/App-abc/Build/Products/Debug-iphoneos/App.app/_CodeSignature/", true),
         ("/Users/x/Library/Developer/Xcode/DerivedData/App-abc/Build/Products/Debug-iphoneos/App.app", true),
         ("/Users/x/Library/Developer/Xcode/DerivedData/App-abc/Build/Products/release-iphoneos/", true),
-        ("/Users/x/Library/Developer/Xcode/DerivedData/App-abc/Build/Products/Debug-iphonesimulator/App.app/", false),
+        ("/Users/x/Library/Developer/Xcode/DerivedData/App-abc/Build/Products/Debug-iphonesimulator/App.app/", true),
+        ("/Users/x/Library/Developer/Xcode/DerivedData/App-abc/Build/Products/Debug/App.app/", false),
         ("/Users/x/Library/Developer/Xcode/DerivedData/App-abc/Build/Intermediates.noindex/App.build/Debug-iphoneos/", false),
         ("/Users/x/Library/Developer/Xcode/DerivedData/App-abc/Build/Products/Debug-iphoneos/Kit.framework/", false),
         ("/Users/x/Library/Developer/Xcode/DerivedData/App-abc/Index.noindex/", false),
     ])
-    func onlyDeviceBuildProductsTriggerARescan(path: String, expected: Bool) {
+    func onlyDeviceAndSimulatorBuildProductsTriggerARescan(path: String, expected: Bool) {
         #expect(BuildWatcher.isBuildProductPath(path) == expected)
     }
 }

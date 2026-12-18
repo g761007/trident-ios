@@ -1,0 +1,87 @@
+{
+  "devices" : {
+    "com.apple.CoreSimulator.SimRuntime.iOS-27-0" : [
+      {
+        "lastUsedAt" : "2026-12-17T00:57:03Z",
+        "dataPath" : "\/Users\/example\/Library\/Developer\/CoreSimulator\/Devices\/0A000000-0000-4000-8000-000000000001\/data",
+        "dataPathSize" : 6927691776,
+        "logPath" : "\/Users\/example\/Library\/Logs\/CoreSimulator\/0A000000-0000-4000-8000-000000000001",
+        "udid" : "0A000000-0000-4000-8000-000000000001",
+        "isAvailable" : true,
+        "logPathSize" : 831488,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+        "state" : "Booted",
+        "name" : "Test Sim A"
+      },
+      {
+        "lastUsedAt" : "2026-12-17T07:19:02Z",
+        "dataPath" : "\/Users\/example\/Library\/Developer\/CoreSimulator\/Devices\/0A000000-0000-4000-8000-000000000002\/data",
+        "dataPathSize" : 5248557056,
+        "logPath" : "\/Users\/example\/Library\/Logs\/CoreSimulator\/0A000000-0000-4000-8000-000000000002",
+        "udid" : "0A000000-0000-4000-8000-000000000002",
+        "isAvailable" : true,
+        "logPathSize" : 397312,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPad-Air-11-inch-M3",
+        "state" : "Booted",
+        "name" : "Test Sim iPad"
+      },
+      {
+        "lastUsedAt" : "2026-12-10T07:19:02Z",
+        "udid" : "0A000000-0000-4000-8000-000000000003",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+        "state" : "Shutdown",
+        "name" : "Test Sim Off"
+      },
+      {
+        "lastUsedAt" : "2026-12-10T07:19:02Z",
+        "udid" : "0A000000-0000-4000-8000-000000000004",
+        "isAvailable" : false,
+        "availabilityError" : "runtime profile not found",
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+        "state" : "Booted",
+        "name" : "Test Sim Unavailable"
+      }
+    ],
+    "com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4" : [
+      {
+        "lastUsedAt" : "2026-11-24T08:20:15Z",
+        "udid" : "0A000000-0000-4000-8000-000000000005",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo",
+        "state" : "Booted",
+        "name" : "Test Sim Irregular"
+      }
+    ],
+    "com.apple.CoreSimulator.SimRuntime.iOS-99-0" : [
+      {
+        "lastUsedAt" : "2026-11-24T08:20:15Z",
+        "udid" : "0A000000-0000-4000-8000-000000000006",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+        "state" : "Booted",
+        "name" : "Test Sim Unlisted Runtime"
+      }
+    ],
+    "com.apple.CoreSimulator.SimRuntime.xrOS-1-1" : [
+      {
+        "lastUsedAt" : "2026-11-24T08:20:15Z",
+        "udid" : "0A000000-0000-4000-8000-000000000007",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.Apple-Vision-Pro",
+        "state" : "Booted",
+        "name" : "Test Vision"
+      }
+    ],
+    "com.apple.CoreSimulator.SimRuntime.unknown-1-0" : [
+      {
+        "lastUsedAt" : "2026-11-24T08:20:15Z",
+        "udid" : "0A000000-0000-4000-8000-000000000008",
+        "isAvailable" : true,
+        "deviceTypeIdentifier" : "com.apple.CoreSimulator.SimDeviceType.Unknown-Thing",
+        "state" : "Booted",
+        "name" : "Test Unknown"
+      }
+    ]
+  }
+}

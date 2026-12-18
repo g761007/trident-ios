@@ -42,7 +42,7 @@ brew install --cask g761007/tap/trident-ios
 
 Getting a fresh build onto a few test devices usually means switching destinations in Xcode, running again for each device, and then wondering which build each phone actually has.
 
-Trident keeps that loop in one place. Every app you build for a device in Xcode while Trident is open shows up in the sidebar under a fixed shortcut (⌘1–⌘9). Each app remembers the devices you installed it to last time, so the next install is one keystroke (⌘R). The bottom bar always reads like a sentence: this build, to these devices.
+Trident keeps that loop in one place. Every app you build in Xcode while Trident is open, for a device or a simulator, shows up in the sidebar under a fixed shortcut (⌘1–⌘9). Each app remembers the devices you installed it to last time, so the next install is one keystroke (⌘R). The bottom bar always reads like a sentence: this build, to these devices.
 
 When something is off, Trident says so before installing, not after a failed run. If you know better, *Install anyway* applies to that one device, app and build only. Nothing installs unless you press Install.
 
@@ -50,21 +50,39 @@ Trident uses Apple's `xcrun devicectl`, which comes with Xcode, with `ios-deploy
 
 ## How it works
 
-1. **Build in Xcode** while Trident is open. Trident picks up the new device build and marks it *Just built*.
+1. **Build in Xcode** while Trident is open. Trident picks up the new build (device or simulator) and marks it *Just built*.
 2. **Pick the app** in the sidebar (⌘1–⌘9). Its devices from last time are checked again.
 3. **Install** (⌘R). Each device shows its result, and you can retry the ones that failed.
 
 ## Features
 
 - **Which build goes where:** the bottom bar names the build and devices; results stay on their app's page. [More](docs/usage.md#what-trident-does-for-you)
-- **Several devices at once:** any number of devices; up to 3 install at the same time and the rest queue ([adjustable](docs/advanced-settings.md#installs-at-the-same-time)). `ios-deploy` and Wi-Fi devices install one at a time. [More](docs/usage.md#what-trident-does-for-you)
+- **Several devices at once:** any number of devices; up to 3 install at the same time and the rest queue ([adjustable](docs/advanced-settings.md#installs-at-the-same-time)). `ios-deploy` devices, Wi-Fi devices and simulators install one at a time. [More](docs/usage.md#what-trident-does-for-you)
 - **Checks before installing:** minimum iOS, iPhone or iPad, provisioning profile devices and expiry, with *Install anyway* per device, app and build. [More](docs/usage.md#what-trident-does-for-you)
 - **Clear results:** one row per device with the cause of a failure and the next step. [Troubleshooting](docs/troubleshooting.md)
 - **Retry with the newer build:** if Xcode built again, the Retry button shows the new build number first. [More](docs/usage.md#how-to-use)
-- **Builds found for you:** the newest device builds in DerivedData, plus folders you add. [More](docs/usage.md#where-trident-finds-builds)
+- **Builds found for you:** the newest device and simulator builds in DerivedData, plus folders you add. [More](docs/usage.md#where-trident-finds-builds)
 - **USB and Wi-Fi:** Wi-Fi installs are slower and stop after 10 minutes. [More](docs/usage.md#wi-fi-devices)
+- **iOS Simulators:** simulators that are already running are listed after your devices and take a simulator build of the same app. [More](#ios-simulators)
 - **Keyboard first:** ⌘1–⌘9, ⌘R, ⌥⌘R and more. [Shortcuts](docs/usage.md#keyboard-shortcuts)
 - **English and Traditional Chinese** interface, with VoiceOver labels.
+
+## iOS Simulators
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/SIM01-en-dark.png">
+  <img src="docs/images/SIM01-en-light.png" alt="Trident with a simulator build of Orbit Notes chosen: two iOS Simulators are checked, and three test devices are shown in grey with a Use Device Build link">
+</picture>
+
+<p align="center"><sub>Sample data: the apps, devices and simulators in this screenshot are made up.</sub></p>
+
+- **Running simulators only.** Simulators that are already running (booted) are listed after your devices, marked *Simulator*. Trident never starts, shuts down or erases a simulator: start one in Xcode or the Simulator app, and it shows up when you come back to Trident.
+- **A simulator needs a simulator build.** Build the app with a simulator as the run destination. Trident finds those builds in DerivedData next to your device builds.
+- **One kind of build per install.** With a simulator build chosen, your devices are skipped, and with a device build, the simulators are. Those rows turn grey (nothing is wrong with them) and offer **Use Device Build** or **Use Simulator Build**, which switches the build in one click.
+- **See which builds an app has.** Small icons under the app's ⌘ number, and in the build menu, show whether there is a device build (a phone), a simulator build (a Mac with a phone), or both.
+- **Their own queue.** One simulator installs at a time, alongside your devices, within the same limit of 3 at the same time.
+
+More: [iOS Simulators in Using Trident](docs/usage.md#ios-simulators).
 
 ## Requirements
 
@@ -73,8 +91,8 @@ Trident uses Apple's `xcrun devicectl`, which comes with Xcode, with `ios-deploy
 | macOS | 26.0 or later (Apple Silicon or Intel) |
 | Xcode | Required: provides `xcrun devicectl` and builds the `.app` bundles you install |
 | ios-deploy | Optional: only for devices devicectl can't install on (iOS 16 and earlier), USB only. [Setup](docs/advanced-settings.md#ios-deploy-ios-16-and-earlier) |
-| Devices | Physical iPhone / iPad over USB or Wi-Fi, paired with this Mac (you tapped **Trust**), with Developer Mode on |
-| App bundle | A device build (`.app`) signed with a provisioning profile that includes the device |
+| Devices | Physical iPhone / iPad over USB or Wi-Fi, paired with this Mac (you tapped **Trust**), with Developer Mode on; or an iOS Simulator that is already running |
+| App bundle | A device build (`.app`) signed with a provisioning profile that includes the device; a simulator build for simulators |
 
 Trident is a Developer ID app, not on the Mac App Store. It runs without the App Sandbox because it runs `xcrun devicectl` and `ios-deploy`, reads `.app` bundles anywhere on disk and watches DerivedData.
 
@@ -96,7 +114,7 @@ Trident 1.3 is the next version of AppDeployX, with a new name and a new bundle 
 
 ## Docs
 
-- [Using Trident](docs/usage.md): step by step, keyboard shortcuts, Wi-Fi devices, where builds come from
+- [Using Trident](docs/usage.md): step by step, keyboard shortcuts, Wi-Fi devices, iOS Simulators, where builds come from
 - [Troubleshooting](docs/troubleshooting.md): what each install message means and what to do
 - [Advanced settings](docs/advanced-settings.md): ios-deploy, forcing an install tool, installs at the same time
 - [Upgrading from AppDeployX 1.2](docs/upgrading-from-appdeployx.md)

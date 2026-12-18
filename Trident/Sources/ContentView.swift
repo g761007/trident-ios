@@ -68,6 +68,8 @@ struct ContentView: View {
             NSApp.dockTile.badgeLabel = nil
             guard !state.isFixture else { return }
             state.rescanBuilds()
+            // Simulators only: listing them is local and quick, and never touches the phones.
+            if !SettingsStore.isTestHost { state.refreshSimulators() }
         }
     }
 }

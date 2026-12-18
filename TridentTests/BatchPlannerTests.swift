@@ -112,3 +112,81 @@ struct BatchSummaryTests {
         #expect(!batch.isBusy)
     }
 }
+
+/// One kind of build per batch (1.4 plan A): a device build skips simulators, a simulator
+/// build skips phones. Never overridable, because the install would fail.
+struct SimulatorPlanTests {
+    let appURL = URL(fileURLWithPath: "/tmp/Debug-iphoneos/Demo.app")
+    let phone = Device(id: "P", name: "Phone P", osVersion: "27.0", connection: .usb, backend: .devicectl, kind: .iPhone)
+    let sim = Device(id: "S", name: "Sim S", osVersion: "27.0", connection: .simulator, backend: .simctl, kind: .iPhone)
+
+    func app(_ platform: BuildPlatform?, minOS: String? = nil, families: Set<Int> = []) -> AppBundleInfo {
+        var info = AppBundleInfo(bundleIdentifier: "com.example.demo", displayName: "Demo")
+        info.platform = platform
+        info.minimumOSVersion = minOS
+        info.deviceFamilies = families
+        return info
+    }
+
+    func skip(_ plan: BatchPlan, _ id: String) -> (reason: String, canOverride: Bool)? {
+        guard case .skipped(let reason, let canOverride)? = plan.jobs.first(where: { $0.id == id })?.state else { return nil }
+        return (reason, canOverride)
+    }
+
+    @Test func deviceBuildSkipsSimulatorsAndOffersTheSimulatorBuild() throws {
+        let plan = BatchPlanner.plan(checked: ["P", "S"], devices: [phone, sim], appURL: appURL, app: app(.device),
+                                     isBusy: false, buildPlatforms: [.device, .simulator])
+        #expect(plan.jobs.first { $0.id == "P" }?.state == .queued)
+        let s = try #require(skip(plan, "S"))
+        #expect(s.reason == "Needs a simulator build; this is a device build.")
+        #expect(!s.canOverride)
+        #expect(plan.disabledReason == nil)   // the phone still installs
+    }
+
+    @Test func withoutASimulatorBuildTheReasonSaysHowToMakeOne() throws {
+        let plan = BatchPlanner.plan(checked: ["S"], devices: [sim], appURL: appURL, app: app(.device),
+                                     isBusy: false, buildPlatforms: [.device], appName: "Lumen")
+        let s = try #require(skip(plan, "S"))
+        #expect(s.reason.hasPrefix("No simulator build of Lumen. In Xcode, choose a simulator"))
+        #expect(plan.disabledReason == s.reason)   // the only checked device: Install says why
+    }
+
+    @Test func simulatorBuildSkipsPhones() throws {
+        let plan = BatchPlanner.plan(checked: ["P", "S"], devices: [phone, sim], appURL: appURL, app: app(.simulator),
+                                     isBusy: false, buildPlatforms: [.simulator])
+        #expect(plan.jobs.first { $0.id == "S" }?.state == .queued)
+        let p = try #require(skip(plan, "P"))
+        #expect(p.reason.hasPrefix("No device build of Demo."))
+        #expect(!p.canOverride)
+        let withDeviceBuild = BatchPlanner.plan(checked: ["P"], devices: [phone], appURL: appURL, app: app(.simulator),
+                                                isBusy: false, buildPlatforms: [.simulator, .device])
+        #expect(skip(withDeviceBuild, "P")?.reason == "Needs a device build; this is a simulator build.")
+    }
+
+    @Test func unknownBuildPlatformNeverBlocks() {
+        let plan = BatchPlanner.plan(checked: ["P", "S"], devices: [phone, sim], appURL: appURL, app: app(nil), isBusy: false)
+        #expect(plan.queuedCount == 2)
+    }
+
+    @Test func overridesDoNotSkipThePlatformCheck() {
+        let plan = BatchPlanner.plan(checked: ["S"], devices: [sim], appURL: appURL, app: app(.device),
+                                     overrides: ["S"], isBusy: false)
+        #expect(skip(plan, "S")?.canOverride == false)
+    }
+
+    @Test func preflightStillAppliesToSimulators() throws {
+        let old = BatchPlanner.plan(checked: ["S"], devices: [sim], appURL: appURL, app: app(.simulator, minOS: "28.0"), isBusy: false)
+        let tooOld = try #require(skip(old, "S"))
+        #expect(tooOld.reason == "Needs iOS 28.0; Sim S has iOS 27.0." && tooOld.canOverride)
+        let iPadOnly = BatchPlanner.plan(checked: ["S"], devices: [sim], appURL: appURL, app: app(.simulator, families: [2]), isBusy: false)
+        #expect(skip(iPadOnly, "S")?.reason == "This app supports iPad only; Sim S is an iPhone.")
+    }
+
+    @Test func neededPlatformComparesTheDeviceWithTheBuild() {
+        #expect(InstallGate.neededPlatform(for: sim, build: .device) == .simulator)
+        #expect(InstallGate.neededPlatform(for: phone, build: .simulator) == .device)
+        #expect(InstallGate.neededPlatform(for: sim, build: .simulator) == nil)
+        #expect(InstallGate.neededPlatform(for: phone, build: .device) == nil)
+        #expect(InstallGate.neededPlatform(for: sim, build: nil) == nil)
+    }
+}

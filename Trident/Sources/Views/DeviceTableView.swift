@@ -129,8 +129,12 @@ struct DeviceRowView: View {
             }
             .frame(width: 172, alignment: .leading)
             .opacity(row.isDimmed ? 0.55 : 1)
-            status
-                .frame(maxWidth: .infinity, alignment: .leading)
+            // A Spacer, not a frame: a row with no status (EmptyView) would otherwise shrink and
+            // be centred, e.g. a simulator Trident never installed to.
+            HStack(spacing: 0) {
+                status
+                Spacer(minLength: 0)
+            }
             action
         }
         .padding(.horizontal, 12)
@@ -143,7 +147,7 @@ struct DeviceRowView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// "iPhone · iOS 26.2 · USB" or "Not connected".
+    /// "iPhone · iOS 26.2 · USB", "iPhone 17 Pro · iOS 27.0 · Simulator" or "Not connected".
     private var facts: String {
         guard let d = row.device else { return String(localized: "Not connected") }
         return [d.model ?? d.kind?.rawValue, "iOS \(d.osVersion)", d.connection.displayName].compactMap { $0 }.joined(separator: " · ")
@@ -174,12 +178,35 @@ struct DeviceRowView: View {
     private func idleStatus(_ device: Device) -> some View {
         if let block = InstallGate.deviceBlockReason(device) {
             Label(block, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.callout).lineLimit(2)
+        } else if let reason = state.platformBlockReason(for: device) {
+            platformMismatch(reason, device: device)
         } else if let problem = state.preflightProblem(for: device) {
             preflight(problem)
         } else if let record = state.currentRecord?.result(for: row.id), record.outcome == .failed || record.outcome == .cancelled {
             recordStatus(record)
         } else if let text = state.onDeviceText(row.id) {
             Text(text).foregroundStyle(.secondary).lineLimit(1)
+        }
+    }
+
+    /// The chosen build is the other kind (device or simulator): the reason, and the newest
+    /// build this device needs when there is one ("Use Simulator Build"). Grey, not orange:
+    /// nothing is wrong with the device; checked ones are also named on the status line.
+    @ViewBuilder
+    private func platformMismatch(_ reason: String, device: Device) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Label(reason, systemImage: "minus.circle")
+                .foregroundStyle(.secondary).font(.callout).lineLimit(2).help(reason)
+            if let build = state.switchBuild(for: device) {
+                Button(device.isSimulator ? UIText.useSimulatorBuild : UIText.useDeviceBuild) {
+                    state.selectApp(build.appURL, source: device.isSimulator ? "use simulator build" : "use device build")
+                }
+                .buttonStyle(.link)
+                .font(.caption)
+                .disabled(state.isInstalling)
+            } else if row.isChecked {
+                Text("Will be skipped").font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 

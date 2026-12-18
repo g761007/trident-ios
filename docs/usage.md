@@ -1,6 +1,6 @@
 # Using Trident
 
-This page covers the everyday workflow: apps, devices, installing, results, keyboard shortcuts, Wi-Fi devices and where Trident looks for builds. Back to the [README](../README.md).
+This page covers the everyday workflow: apps, devices, installing, results, keyboard shortcuts, Wi-Fi devices, iOS Simulators and where Trident looks for builds. Back to the [README](../README.md).
 
 ## How to use
 
@@ -16,7 +16,7 @@ Nothing is ever installed automatically.
 ## What Trident does for you
 
 - **Which build goes where:** results belong to their app's page; switching apps replaces the checks with that app's last batch; the bottom bar names the exact build and devices; ⌘ numbers are fixed.
-- **Several devices at once:** up to 3 installs at the same time (`ios-deploy` and Wi-Fi devices one at a time). One device failing never stops the others. To change the limit, see [Advanced settings](advanced-settings.md#installs-at-the-same-time).
+- **Several devices at once:** up to 3 installs at the same time (`ios-deploy` devices, Wi-Fi devices and simulators one at a time). One device failing never stops the others. To change the limit, see [Advanced settings](advanced-settings.md#installs-at-the-same-time).
 - **Checks before installing:** iOS older than the app's minimum, iPhone-only app on an iPad (or the reverse), device missing from the provisioning profile, expired profile. Click the orange tag to read why; **Install anyway** applies to that device, that app and that build only, and a new build turns the check back on.
 - **Clear results:** one row per device with the installed build, the cause of a failure and the next step; counts that always add up ("3 devices: 2 installed · 1 skipped"); a notification when a batch finishes while you are in another app. When an install fails, see [Troubleshooting](troubleshooting.md).
 - **On device:** each row shows what Trident last installed on that device ("On device: Lumen (317) · yesterday").
@@ -42,8 +42,17 @@ Nothing is ever installed automatically.
 - A device paired for network use (Xcode > Devices and Simulators > Connect via network) shows up as **Wi-Fi** when it is reachable.
 - Before installing, Trident opens the connection (up to 20 seconds); if the device can't be reached you get a clear message. Wi-Fi installs are slower and stop after 10 minutes. `ios-deploy` is USB only.
 
+## iOS Simulators
+
+- Simulators that are already running (booted) are listed after your devices, marked **Simulator**, with their iOS version and model. Trident does not start or shut down simulators: start one in Xcode or the Simulator app.
+- When Trident comes to the front it lists the running simulators again (devices are left alone), so a simulator you just started shows up by itself. ⇧⌘R refreshes everything.
+- A simulator needs a **simulator build** (built with a simulator as the run destination, `*-iphonesimulator/*.app`); a device needs a device build. One install uses one build, so with a device build chosen, checked simulators are skipped, and the other way round. The row says so in grey (nothing is wrong with the device) and, with the bottom bar for checked ones, offers **Use Simulator Build** (or **Use Device Build**) when the app has one; otherwise the row says how to make one.
+- Before you choose a build, small icons show which kinds an app has: a phone for a device build, a Mac with a phone for a simulator build. They sit under the app's ⌘ number in the list and before each build in the build menu (and in the **+** menu). The title also marks a chosen simulator build (*Debug · Simulator*). *Launch after install* works on simulators too and closes a running copy of the app first.
+- Simulators install one at a time (their own queue), alongside your devices and within the same limit of installs at the same time.
+- No simulator listed, or a simulator error you don't recognize: see [Troubleshooting](troubleshooting.md).
+
 ## Where Trident finds builds
 
-- The newest device builds (`*-iphoneos/*.app`) of each app in DerivedData, plus folders you add from the build menu.
+- The newest device builds (`*-iphoneos/*.app`) and simulator builds (`*-iphonesimulator/*.app`) of each app in DerivedData, plus folders you add from the build menu. Simulator builds never push an app's device builds out of the list.
 - A rebuilt app updates in place and is marked *Just built*.
 - You can always drop an `.app` on the window or choose it with ⌘O.

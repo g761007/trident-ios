@@ -17,6 +17,7 @@ nonisolated struct DeployError: Error, Equatable, Sendable {
         case deviceNotFound
         case wifiUnreachable
         case wifiTimeout
+        case simulatorNotRunning
         case toolMissing
         case unknown
     }

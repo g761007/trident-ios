@@ -12,9 +12,15 @@ When an install fails, the row says what went wrong and what to do; the full too
 | *Not enough storage on &lt;device&gt;* | Free up space on the device and try again. |
 | *&lt;device&gt; was not found* | Check the USB cable and that the device is unlocked, then refresh. |
 | *Can't reach &lt;device&gt; over Wi-Fi* / *The Wi-Fi install … timed out* | Keep the device unlocked, awake and on the same network as this Mac, or connect it with a USB cable. |
+| *&lt;simulator&gt; is not running* | Start the simulator in Xcode or the Simulator app, then refresh devices (⇧⌘R). |
+| *Needs a simulator build* / *Needs a device build* (row, before installing) | The chosen build is the other kind. Click **Use Simulator Build** (or **Use Device Build**), or build for that destination in Xcode (⌘B). |
 | *Xcode's command line tools were not found* | Install Xcode (provides devicectl), or run `brew install ios-deploy`. |
 | *Can't find a build of &lt;app&gt;* | The build was cleaned or built to another folder: build again, or choose the `.app` (⌘O). |
 
 If a message isn't recognized, Trident shows the tool's own message; press **Copy** in the log to share the full output.
+
+**Simulators.** `simctl` reports errors as plain text, so for a simulator Trident only recognizes *is not running* and *Not enough storage*. Any other simctl error shows simctl's own message line as the row's title, never advice meant for a physical device (cable, pairing, provisioning profile); the full output is in the log.
+
+**No simulators listed.** Trident lists only simulators that are already running (booted) and never starts one. If `simctl` doesn't answer within 15 seconds, Trident stops it and the log says *simctl … did not finish within 15 s and was stopped*; physical devices are still listed. This usually means the Simulator service is stuck: quit and reopen the Simulator app (or restart the Mac), then refresh devices (⇧⌘R).
 
 A device skipped by a check before installing (orange tag) is not an install failure: click the tag to read why. See *Checks before installing* in [Using Trident](usage.md#what-trident-does-for-you).

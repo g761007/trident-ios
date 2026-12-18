@@ -14,18 +14,33 @@ nonisolated enum BackendSelector {
     /// - Parameters:
     ///   - devicectl: devicectl's devices, or nil when devicectl is not available.
     ///   - iosDeploy: ios-deploy's (USB) devices, or nil when ios-deploy is not installed.
-    ///   - force: the hidden `ForceBackend` override.
+    ///   - simulators: booted simulators from simctl (devicectl drops simulated devices, so a
+    ///     simulator is never listed twice).
+    ///   - force: the hidden `ForceBackend` override; it applies to physical devices only.
     /// The result lists USB devices first, then connected Wi-Fi, then on-demand Wi-Fi devices,
-    /// so the default selection is the most reliable device.
-    static func merge(devicectl: [Device]?, iosDeploy: [Device]?, force: BackendKind?) -> [Device] {
-        sortedForDisplay(choose(devicectl: devicectl, iosDeploy: iosDeploy, force: force))
+    /// then simulators, so the default selection is the most reliable device.
+    static func merge(devicectl: [Device]?, iosDeploy: [Device]?, simulators: [Device] = [], force: BackendKind?) -> [Device] {
+        let physical = choose(devicectl: devicectl, iosDeploy: iosDeploy, force: force)
+        return sortedForDisplay(physical + simulators.filter { sim in !physical.contains { $0.id == sim.id } })
     }
 
     static func sortedForDisplay(_ devices: [Device]) -> [Device] {
-        func rank(_ d: Device) -> Int { d.connection == .usb ? 0 : (d.isConnected ? 1 : 2) }
+        func rank(_ d: Device) -> Int {
+            switch d.connection {
+            case .usb: return 0
+            case .wifi: return d.isConnected ? 1 : 2
+            case .simulator: return 3
+            }
+        }
         return devices.enumerated()
             .sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }
             .map(\.element)
+    }
+
+    /// The list with its simulators replaced by `simulators` (physical devices unchanged).
+    static func replacingSimulators(in devices: [Device], with simulators: [Device]) -> [Device] {
+        let physical = devices.filter { !$0.isSimulator }
+        return sortedForDisplay(physical + simulators.filter { sim in !physical.contains { $0.id == sim.id } })
     }
 
     private static func choose(devicectl: [Device]?, iosDeploy: [Device]?, force: BackendKind?) -> [Device] {
@@ -44,7 +59,7 @@ nonisolated enum BackendSelector {
                 return copy
             }
             return fallback + wifiOnly
-        case nil:
+        case nil, .simctl:   // simctl is not a physical-device backend; never returned by `forcedBackend`
             break
         }
 
@@ -62,7 +77,9 @@ nonisolated enum BackendSelector {
     }
 
     /// Reads the `ForceBackend` user default (`defaults write io.github.g761007.trident-ios ForceBackend ios-deploy`).
+    /// Only `devicectl` and `ios-deploy` are accepted; it never applies to simulators.
     static func forcedBackend(_ value: String?) -> BackendKind? {
         value.flatMap { BackendKind(rawValue: $0.trimmingCharacters(in: .whitespaces).lowercased()) }
+            .flatMap { $0 == .simctl ? nil : $0 }
     }
 }

@@ -5,27 +5,32 @@
 
 import Foundation
 
-/// A device build of an iOS app found in DerivedData.
+/// A device or simulator build of an iOS app found in DerivedData.
 nonisolated struct BuildCandidate: Identifiable, Equatable, Sendable {
     let appURL: URL
     let info: AppBundleInfo
     /// When signing finished (`_CodeSignature/CodeResources`).
     let buildDate: Date
-    /// "Debug", "Release" or a custom configuration name, from `<Config>-iphoneos`.
+    /// "Debug", "Release" or a custom configuration name, from `<Config>-iphoneos` or
+    /// `<Config>-iphonesimulator`.
     let configuration: String
     let projectName: String
 
     var id: String { appURL.path }
+    /// Device or simulator build (Info.plist first, then the folder name).
+    var platform: BuildPlatform { info.platform ?? .device }
     var name: String { info.displayName ?? appURL.deletingPathExtension().lastPathComponent }
 }
 
-/// Finds recent device builds without walking all of DerivedData: only
-/// `<root>/<project>-<hash>/Build/Products/<Config>-iphoneos/<App>.app` (fixed depth).
+/// Finds recent builds without walking all of DerivedData: only
+/// `<root>/<project>-<hash>/Build/Products/<Config>-iphoneos/<App>.app` and
+/// `<Config>-iphonesimulator/<App>.app` (fixed depth).
 nonisolated enum BuildScanner {
     /// A build touched more recently than this is probably still being written; it is listed
     /// on a later scan.
     static let settleTime: TimeInterval = 3
-    /// Newest builds kept per bundle id, so an app built often never pushes the others out.
+    /// Newest builds kept per bundle id and platform, so an app built often never pushes the
+    /// others out, and its simulator builds never push out its device builds.
     static let defaultLimit = 3
 
     struct Result: Equatable, Sendable {
@@ -47,7 +52,7 @@ nonisolated enum BuildScanner {
 
     /// Scans DerivedData-style roots (folders of `<project>-<hash>`). A root that has its own
     /// `Build/Products` (e.g. `xcodebuild -derivedDataPath`) is scanned as one project.
-    /// - Parameter limit: builds kept per bundle id.
+    /// - Parameter limit: builds kept per bundle id and platform.
     static func scan(roots: [URL], now: Date, limit: Int = defaultLimit) -> Result {
         let fm = FileManager.default
         var result = Result(builds: [])
@@ -60,10 +65,12 @@ nonisolated enum BuildScanner {
             }
             for folder in projectFolders {
                 let products = folder.appendingPathComponent("Build/Products")
-                for configFolder in children(of: products) where configFolder.lastPathComponent.hasSuffix("-iphoneos") {
+                for configFolder in children(of: products) {
+                    guard let platform = [BuildPlatform.device, .simulator]
+                        .first(where: { configFolder.lastPathComponent.hasSuffix($0.folderSuffix) }) else { continue }
                     for app in children(of: configFolder) where app.pathExtension == "app" {
                         guard seen.insert(app.standardizedFileURL.path).inserted else { continue }
-                        switch candidate(app: app, projectFolder: folder, configFolder: configFolder, now: now) {
+                        switch candidate(app: app, projectFolder: folder, configFolder: configFolder, platform: platform, now: now) {
                         case .ready(let build): result.builds.append(build)
                         case .unsettled: result.hasUnsettled = true
                         case .notABuild: break
@@ -75,8 +82,9 @@ nonisolated enum BuildScanner {
         result.builds.sort { $0.buildDate > $1.buildDate }
         var kept: [String: Int] = [:]
         result.builds = result.builds.filter { build in
-            kept[build.info.bundleIdentifier, default: 0] += 1
-            return kept[build.info.bundleIdentifier]! <= limit
+            let key = build.info.bundleIdentifier + "|" + build.platform.rawValue
+            kept[key, default: 0] += 1
+            return kept[key]! <= limit
         }
         return result
     }
@@ -87,7 +95,7 @@ nonisolated enum BuildScanner {
         case notABuild
     }
 
-    private static func candidate(app: URL, projectFolder: URL, configFolder: URL, now: Date) -> Found {
+    private static func candidate(app: URL, projectFolder: URL, configFolder: URL, platform: BuildPlatform, now: Date) -> Found {
         guard let info = try? AppBundleInfo.read(appURL: app), let signed = info.buildDate else {
             // No Info.plist or signature: half-written (recently changed) or not a signed build.
             let recent = modificationDate(of: app).map { now.timeIntervalSince($0) < settleTime } ?? false
@@ -95,7 +103,7 @@ nonisolated enum BuildScanner {
         }
         let latest = max(signed, modificationDate(of: app) ?? signed)
         if now.timeIntervalSince(latest) < settleTime { return .unsettled }
-        let configuration = String(configFolder.lastPathComponent.dropLast("-iphoneos".count))
+        let configuration = String(configFolder.lastPathComponent.dropLast(platform.folderSuffix.count))
         return .ready(BuildCandidate(appURL: app, info: info, buildDate: signed, configuration: configuration,
                                      projectName: projectName(of: projectFolder)))
     }

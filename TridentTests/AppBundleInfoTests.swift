@@ -3,10 +3,11 @@ import Testing
 @testable import Trident
 
 struct AppBundleInfoTests {
-    func makeApp(_ plist: [String: Any]?, format: PropertyListSerialization.PropertyListFormat = .xml) throws -> URL {
-        let app = FileManager.default.temporaryDirectory
-            .appendingPathComponent("AppBundleInfoTests-\(UUID().uuidString)")
-            .appendingPathComponent("Demo.app")
+    func makeApp(_ plist: [String: Any]?, format: PropertyListSerialization.PropertyListFormat = .xml,
+                 folder: String? = nil) throws -> URL {
+        var parent = FileManager.default.temporaryDirectory.appendingPathComponent("AppBundleInfoTests-\(UUID().uuidString)")
+        if let folder { parent.appendPathComponent(folder) }
+        let app = parent.appendingPathComponent("Demo.app")
         try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
         if let plist {
             let data = try PropertyListSerialization.data(fromPropertyList: plist, format: format, options: 0)
@@ -70,5 +71,66 @@ struct AppBundleInfoTests {
         try FileManager.default.setAttributes([.modificationDate: signedAt], ofItemAtPath: resources.path)
         try FileManager.default.setAttributes([.modificationDate: plistTime], ofItemAtPath: app.appendingPathComponent("Info.plist").path)
         #expect(try AppBundleInfo.read(appURL: app).buildDate == signedAt)
+    }
+
+    // MARK: Build platform (device or simulator)
+
+    @Test func platformComesFromDTPlatformName() throws {
+        let sim = try makeApp(["CFBundleIdentifier": "x", "DTPlatformName": "iphonesimulator"], folder: "Debug-iphoneos")
+        #expect(try AppBundleInfo.read(appURL: sim).platform == .simulator)   // Info.plist wins over the folder
+        let device = try makeApp(["CFBundleIdentifier": "x", "DTPlatformName": "iphoneos"])
+        #expect(try AppBundleInfo.read(appURL: device).platform == .device)
+    }
+
+    @Test func platformFallsBackToSupportedPlatforms() throws {
+        let sim = try makeApp(["CFBundleIdentifier": "x", "CFBundleSupportedPlatforms": ["iPhoneSimulator"]])
+        #expect(try AppBundleInfo.read(appURL: sim).platform == .simulator)
+        let device = try makeApp(["CFBundleIdentifier": "x", "CFBundleSupportedPlatforms": ["iPhoneOS"]])
+        #expect(try AppBundleInfo.read(appURL: device).platform == .device)
+    }
+
+    @Test func platformFallsBackToTheBuildFolderName() throws {
+        let sim = try makeApp(["CFBundleIdentifier": "x"], folder: "Debug-iphonesimulator")
+        #expect(try AppBundleInfo.read(appURL: sim).platform == .simulator)
+        let device = try makeApp(["CFBundleIdentifier": "x"], folder: "Release-iphoneos")
+        #expect(try AppBundleInfo.read(appURL: device).platform == .device)
+        // A dropped .app with nothing to go on: unknown, and nothing is blocked for it.
+        #expect(try AppBundleInfo.read(appURL: makeApp(["CFBundleIdentifier": "x"])).platform == nil)
+        #expect(try AppBundleInfo.read(appURL: makeApp(["CFBundleIdentifier": "x", "DTPlatformName": "macosx"])).platform == nil)
+    }
+
+    // MARK: Build kinds shown before a build is chosen (sidebar, build menu)
+
+    func candidate(_ platform: BuildPlatform?) -> BuildCandidate {
+        var info = AppBundleInfo(bundleIdentifier: "com.example.lumen", displayName: "Lumen")
+        info.platform = platform
+        return BuildCandidate(appURL: URL(fileURLWithPath: "/tmp/\(UUID().uuidString)/Lumen.app"), info: info,
+                              buildDate: Date(), configuration: "Debug", projectName: "Lumen")
+    }
+
+    @Test func availableKindsListOnlyTheKindsThatWereBuilt() {
+        #expect(BuildPlatform.available(in: [candidate(.device), candidate(.device)], chosen: nil) == [.device])
+        #expect(BuildPlatform.available(in: [candidate(.simulator)], chosen: nil) == [.simulator])
+        #expect(BuildPlatform.available(in: [candidate(.device), candidate(.simulator)], chosen: nil) == [.device, .simulator])
+        #expect(BuildPlatform.available(in: [], chosen: nil).isEmpty)
+    }
+
+    @Test func availableKindsIncludeTheChosenBuildOutsideTheScannedFolders() {
+        // A simulator build chosen with "Choose .app…" is not scanned, but the app has one.
+        #expect(BuildPlatform.available(in: [candidate(.device)], chosen: .simulator) == [.device, .simulator])
+        #expect(BuildPlatform.available(in: [], chosen: .device) == [.device])
+        // A chosen build of unknown kind claims nothing.
+        #expect(BuildPlatform.available(in: [candidate(.simulator)], chosen: nil) == [.simulator])
+    }
+
+    @Test func aScannedBuildOfUnknownKindCountsAsADeviceBuild() {
+        // Same rule as the scanner: no platform in Info.plist means an `-iphoneos` folder build.
+        #expect(BuildPlatform.available(in: [candidate(nil)], chosen: nil) == [.device])
+    }
+
+    @Test func buildKindsAreShownDeviceFirst() {
+        #expect(BuildPlatform.allCases == [.device, .simulator])
+        #expect(UIText.buildKind(.device) == "Device build")
+        #expect(UIText.buildKind(.simulator) == "Simulator build")
     }
 }

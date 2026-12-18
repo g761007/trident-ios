@@ -61,14 +61,38 @@ struct BuildScannerTests {
         #expect(builds.first?.appURL.path.contains("/P0-") == true)   // the newest Lumen is kept
     }
 
-    @Test func skipsSimulatorAndMacBuildsAndNonApps() throws {
+    /// 1.4: simulator builds are listed too (they install on booted simulators); Mac builds are not.
+    @Test func listsDeviceAndSimulatorBuildsButSkipsMacBuildsAndNonApps() throws {
         let dd = FakeDerivedData()
-        try dd.app("Sim", config: "Debug-iphonesimulator")
+        try dd.app("Sim", config: "Debug-iphonesimulator", age: 300)
         try dd.app("Mac", config: "Debug")
         try dd.app("Device")
         try FileManager.default.createDirectory(at: dd.root.appendingPathComponent("Demo-abcdefghijklmnopqrstuvwxyzab/Build/Products/Debug-iphoneos/Kit.framework"),
                                                 withIntermediateDirectories: true)
-        #expect(BuildScanner.scan(roots: [dd.root], now: dd.now).builds.map(\.name) == ["Device"])
+        let builds = BuildScanner.scan(roots: [dd.root], now: dd.now).builds
+        #expect(builds.map(\.name) == ["Sim", "Device"])
+        #expect(builds.map(\.platform) == [.simulator, .device])
+        #expect(builds.map(\.configuration) == ["Debug", "Debug"])
+    }
+
+    /// Simulator builds are made far more often than device builds: they must never push an
+    /// app's device builds out of its newest few.
+    @Test func simulatorBuildsDoNotPushOutDeviceBuilds() throws {
+        let dd = FakeDerivedData()
+        for i in 0..<6 {
+            try dd.app("Lumen", folder: "S\(i)-abcdefghijklmnopqrstuvwxyzab", config: "Debug-iphonesimulator",
+                       bundleID: "com.example.lumen", age: TimeInterval(100 + i * 10))
+        }
+        try dd.app("Lumen", folder: "D-abcdefghijklmnopqrstuvwxyzab", bundleID: "com.example.lumen", age: 5000)
+        let builds = BuildScanner.scan(roots: [dd.root], now: dd.now).builds
+        #expect(builds.filter { $0.platform == .simulator }.count == BuildScanner.defaultLimit)
+        #expect(builds.filter { $0.platform == .device }.map { $0.appURL.path.contains("/D-") } == [true])
+    }
+
+    @Test func configurationNameIsReadForBothPlatforms() {
+        #expect(LastSeenBuild.configuration(of: URL(fileURLWithPath: "/x/Build/Products/Debug-iphoneos/A.app")) == "Debug")
+        #expect(LastSeenBuild.configuration(of: URL(fileURLWithPath: "/x/Build/Products/Beta-iphonesimulator/A.app")) == "Beta")
+        #expect(LastSeenBuild.configuration(of: URL(fileURLWithPath: "/x/Build/Products/Debug/A.app")) == nil)
     }
 
     @Test func aBuildStillBeingSignedIsLeftForTheNextScan() throws {

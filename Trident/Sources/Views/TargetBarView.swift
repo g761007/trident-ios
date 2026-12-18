@@ -25,7 +25,7 @@ struct TargetBarView: View {
             Toggle("Launch after install", isOn: $state.launchAfterInstall)
                 .toggleStyle(.checkbox)
                 .disabled(state.isInstalling)
-                .help(Text("Open the app on each device after a successful install (devicectl devices only)."))
+                .help(Text("Open the app on each device or simulator after a successful install (not on ios-deploy devices)."))
                 .fixedSize()
             Button {
                 state.installBatch()

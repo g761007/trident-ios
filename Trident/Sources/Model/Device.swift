@@ -9,6 +9,8 @@ import Foundation
 nonisolated enum BackendKind: String, Sendable, Equatable {
     case devicectl
     case iosDeploy = "ios-deploy"
+    /// `xcrun simctl`, for booted iOS Simulators on this Mac.
+    case simctl
 
     var displayName: String { rawValue }
 }
@@ -17,11 +19,14 @@ nonisolated enum BackendKind: String, Sendable, Equatable {
 nonisolated enum ConnectionType: Sendable, Equatable {
     case usb
     case wifi
+    /// A booted iOS Simulator on this Mac.
+    case simulator
 
     var displayName: String {
         switch self {
         case .usb: return "USB"
         case .wifi: return "Wi-Fi"
+        case .simulator: return String(localized: "Simulator")
         }
     }
 }
@@ -52,6 +57,11 @@ nonisolated struct Device: Identifiable, Hashable, Sendable {
     var kind: DeviceKind? = nil
     /// Model name from devicectl's `hardware.marketingName` ("iPhone 16 Pro"); nil for ios-deploy.
     var model: String? = nil
+
+    var isSimulator: Bool { connection == .simulator }
+
+    /// The name in log prefixes: a simulator may have the same name as a phone.
+    var logName: String { isSimulator ? "\(name) (Simulator)" : name }
 
     /// Major iOS version, or nil when it can't be parsed.
     var osMajorVersion: Int? {

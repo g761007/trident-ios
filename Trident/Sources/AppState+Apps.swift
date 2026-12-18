@@ -30,7 +30,7 @@ extension AppState {
             return
         }
         guard let info = try? AppBundleInfo.read(appURL: url) else {
-            appendLog("Could not read Info.plist of \(url.path); choose a device build of an iOS app.")
+            appendLog("Could not read Info.plist of \(url.path); choose a device or simulator build of an iOS app.")
             return
         }
         let name = info.displayName ?? url.deletingPathExtension().lastPathComponent
@@ -67,6 +67,11 @@ extension AppState {
     /// Scanned builds of one app, newest first.
     func builds(of bundleID: String) -> [BuildCandidate] {
         recentBuilds.filter { $0.info.bundleIdentifier == bundleID }
+    }
+
+    /// The kinds of build (device, simulator) found for the current app, the chosen one included.
+    var buildPlatforms: Set<BuildPlatform> {
+        BuildPlatform.available(in: currentBundleID.map(builds(of:)) ?? [], chosen: appInfo?.platform)
     }
 
     /// ⌘1–⌘9: switches to that app, or beeps and explains an empty number (S8).

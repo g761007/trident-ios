@@ -94,9 +94,13 @@ struct SidebarView: View {
             if !notListed.isEmpty {
                 Section("Recent builds") {
                     ForEach(notListed) { build in
-                        Button("\(build.name) \(build.info.versionText ?? "") · \(build.configuration)") {
+                        Button {
                             state.selectApp(build.appURL, source: "recent build")
+                        } label: {
+                            Label("\(build.name) \(build.info.versionText ?? "") · \(build.configuration)",
+                                  systemImage: BuildKindIcons.symbol(build.platform))
                         }
+                        .accessibilityLabel(Text(verbatim: UIText.buildKind(build.platform) + ", \(build.name) \(build.info.versionText ?? "") · \(build.configuration)"))
                     }
                 }
             }
@@ -149,11 +153,15 @@ struct AppRow: View {
             if state.isInstalling && state.batchBundleID == entry.id {
                 ProgressView().controlSize(.small)
             }
-            if let slot = entry.slot {
-                Text("⌘\(slot)")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-                    .monospacedDigit()
+            // The build kinds sit under the ⌘ number, so the name keeps its width.
+            VStack(alignment: .trailing, spacing: 1) {
+                if let slot = entry.slot {
+                    Text("⌘\(slot)")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .monospacedDigit()
+                }
+                BuildKindIcons(platforms: buildKinds)
             }
         }
         .padding(.vertical, 2)
@@ -162,6 +170,10 @@ struct AppRow: View {
     }
 
     private var build: (url: URL, info: AppBundleInfo)? { state.newestBuild(of: entry) }
+    /// Device and/or simulator build found, so the kind shows before the app is chosen.
+    private var buildKinds: Set<BuildPlatform> {
+        BuildPlatform.available(in: state.builds(of: entry.id), chosen: build?.info.platform)
+    }
 
     private var subtitle: some View {
         let line = UIText.sidebarSubtitle(versionText: build?.info.versionText, builtAt: build?.info.buildDate,
@@ -177,6 +189,7 @@ struct AppRow: View {
         var parts = [entry.displayName]
         if let build {
             parts.append(build.info.versionText ?? "")
+            parts += BuildPlatform.allCases.filter(buildKinds.contains).map(UIText.buildKind)
             if state.records[entry.id] == nil { parts.append(String(localized: "not installed yet")) }
         } else {
             parts.append(String(localized: "Build not found"))

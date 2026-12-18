@@ -20,6 +20,8 @@ class AppState: ObservableObject {
 
     @Published var devices: [Device] = []
     @Published var isRefreshing: Bool = false
+    /// Simulators only are being listed again (the app came to the front).
+    var isRefreshingSimulators = false
     /// No install tool was found at the last refresh (no devicectl and no ios-deploy).
     @Published var toolsMissing = false
 
@@ -151,6 +153,7 @@ class AppState: ObservableObject {
 
     let devicectl = DevicectlBackend()
     let iosDeploy = IOSDeployBackend()
+    let simctl = SimctlBackend()
     lazy var engine: BatchEngine = makeEngine()
 
     static let lastAppPathKey = "LastAppBundlePath"
@@ -160,10 +163,14 @@ class AppState: ObservableObject {
     private func makeEngine() -> BatchEngine {
         let devicectl = devicectl
         let iosDeploy = iosDeploy
+        let simctl = simctl
         let engine = BatchEngine(
             backendFor: { device in
-                if device.backend == .devicectl { return devicectl }
-                return iosDeploy
+                switch device.backend {
+                case .devicectl: return devicectl
+                case .simctl: return simctl
+                case .iosDeploy: return iosDeploy
+                }
             },
             logFor: { [weak self] device in
                 guard let self else { return { _ in } }
@@ -251,7 +258,7 @@ class AppState: ObservableObject {
     func appendLog(_ text: String, device: Device? = nil) {
         // UI fixtures show a fixed log (and never local paths).
         guard !isFixture else { return }
-        let lines = LogLine.lines(text, deviceID: device?.id, deviceName: device?.name)
+        let lines = LogLine.lines(text, deviceID: device?.id, deviceName: device?.logName)
         logQueue.async { [weak self] in
             guard let self = self else { return }
             self.pendingLog += lines
@@ -329,6 +336,7 @@ class AppState: ObservableObject {
 
         let devicectl = devicectl
         let iosDeploy = iosDeploy
+        let simctl = simctl
         let force = BackendSelector.forcedBackend(defaults.string(forKey: forceBackendKey))
         if let force {
             appendLog("ForceBackend override active: \(force.displayName)")
@@ -339,7 +347,8 @@ class AppState: ObservableObject {
             // Listed even when ios-deploy is forced, so Wi-Fi devices can be shown as blocked.
             async let devicectlList = list(devicectl, skip: false)
             async let iosDeployList = list(iosDeploy, skip: force == .devicectl)
-            let (fromDevicectl, fromIOSDeploy) = await (devicectlList, iosDeployList)
+            async let simctlList = list(simctl, skip: false)
+            let (fromDevicectl, fromIOSDeploy, fromSimctl) = await (devicectlList, iosDeployList, simctlList)
 
             let hasDevicectl = await devicectl.isAvailable()
             toolsMissing = fromDevicectl == nil && fromIOSDeploy == nil && !hasDevicectl
@@ -347,7 +356,8 @@ class AppState: ObservableObject {
                 appendLog("ERROR: No usable install tool. Install Xcode (recommended, provides devicectl) or run: brew install ios-deploy")
             }
             // Checks are never changed by a refresh (1.3: nothing is checked automatically).
-            devices = BackendSelector.merge(devicectl: fromDevicectl, iosDeploy: fromIOSDeploy, force: force)
+            devices = BackendSelector.merge(devicectl: fromDevicectl, iosDeploy: fromIOSDeploy,
+                                            simulators: fromSimctl ?? [], force: force)
 
             if devices.isEmpty {
                 appendLog("No physical devices found.")
@@ -356,6 +366,36 @@ class AppState: ObservableObject {
                 for device in devices {
                     appendLog("  \(device.name) · iOS \(device.osVersion) · \(device.connection.displayName) · \(device.backend.displayName)")
                 }
+            }
+        }
+    }
+
+    /// Lists booted simulators again, leaving physical devices as they are (when Trident comes to
+    /// the front: a simulator started in Xcode shows up without a full refresh). Quiet unless
+    /// the list changed.
+    func refreshSimulators() {
+        guard !isRefreshing, !isRefreshingSimulators, !isInstalling else { return }
+        isRefreshingSimulators = true
+        let simctl = simctl
+        Task {
+            defer { isRefreshingSimulators = false }
+            guard await simctl.isAvailable() else { return }
+            let simulators: [Device]
+            do {
+                simulators = try await simctl.listDevices(log: logSink)
+            } catch {
+                appendLog("simctl could not list simulators:")
+                logFailure(error)
+                return
+            }
+            // A full refresh or a batch started meanwhile: it owns the list now.
+            guard !isRefreshing, !isInstalling else { return }
+            let updated = BackendSelector.replacingSimulators(in: devices, with: simulators)
+            guard updated != devices else { return }
+            devices = updated
+            appendLog("Simulators changed: \(simulators.count) booted.")
+            for device in simulators {
+                appendLog("  \(device.name) · iOS \(device.osVersion) · \(device.connection.displayName) · \(device.backend.displayName)")
             }
         }
     }

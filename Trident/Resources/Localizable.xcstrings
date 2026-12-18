@@ -103,12 +103,62 @@
         }
       }
     },
+    "%@ is not running" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 沒有在執行"
+          }
+        }
+      }
+    },
     "%@ is on %@: Install updates it to %@" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ 還是 %2$@：按「安裝」會更新到 %3$@"
+          }
+        }
+      }
+    },
+    "%@ need a device build" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 需要實機 build"
+          }
+        }
+      }
+    },
+    "%@ need a simulator build" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 需要模擬器 build"
+          }
+        }
+      }
+    },
+    "%@ needs a device build" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 需要實機 build"
+          }
+        }
+      }
+    },
+    "%@ needs a simulator build" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 需要模擬器 build"
           }
         }
       }
@@ -974,6 +1024,16 @@
         }
       }
     },
+    "Device build" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "實機 build"
+          }
+        }
+      }
+    },
     "Devices" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1420,6 +1480,26 @@
         }
       }
     },
+    "Needs a device build; this is a simulator build." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要實機 build；目前選的是模擬器 build。"
+          }
+        }
+      }
+    },
+    "Needs a simulator build; this is a device build." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要模擬器 build；目前選的是實機 build。"
+          }
+        }
+      }
+    },
     "Needs iOS %@; %@ has iOS %@." : {
       "localizations" : {
         "zh-Hant" : {
@@ -1470,6 +1550,16 @@
         }
       }
     },
+    "No device build of %@. In Xcode, choose a device or Any iOS Device as the run destination and build (⌘B); Trident finds it." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 沒有實機 build。在 Xcode 把執行目標選成實機或 Any iOS Device 後建置（⌘B），Trident 會自動找到。"
+          }
+        }
+      }
+    },
     "No groups yet" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1496,6 +1586,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還沒有 Log"
+          }
+        }
+      }
+    },
+    "No simulator build of %@. In Xcode, choose a simulator as the run destination and build (⌘B); Trident finds it." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 沒有模擬器 build。在 Xcode 把執行目標選成模擬器後建置（⌘B），Trident 會自動找到。"
           }
         }
       }
@@ -1600,12 +1700,12 @@
         }
       }
     },
-    "Open the app on each device after a successful install (devicectl devices only)." : {
+    "Open the app on each device or simulator after a successful install (not on ios-deploy devices)." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "安裝成功後在每支手機上打開 App（只限 devicectl 的手機）。"
+            "value" : "安裝成功後在每支手機或模擬器上打開 App（ios-deploy 的手機不支援）。"
           }
         }
       }
@@ -1860,12 +1960,42 @@
         }
       }
     },
+    "Simulator" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模擬器"
+          }
+        }
+      }
+    },
+    "Simulator build" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模擬器 build"
+          }
+        }
+      }
+    },
     "Skipped" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "已略過"
+          }
+        }
+      }
+    },
+    "Start the simulator in Xcode or the Simulator app, then refresh devices." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Xcode 或 Simulator App 啟動這台模擬器，再重新整理裝置。"
           }
         }
       }
@@ -2016,6 +2146,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "改成目前勾選的手機"
+          }
+        }
+      }
+    },
+    "Use Device Build" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改用實機 build"
+          }
+        }
+      }
+    },
+    "Use Simulator Build" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改用模擬器 build"
           }
         }
       }

@@ -7,7 +7,7 @@ import Foundation
 import CoreServices
 
 /// Watches the build search folders with FSEvents and calls `onChange` (on the main queue)
-/// when something under a device build product changes. It only triggers a rescan;
+/// when something under a device or simulator build product changes. It only triggers a rescan;
 /// nothing is ever installed automatically.
 final class BuildWatcher {
     private var stream: FSEventStreamRef?
@@ -64,12 +64,14 @@ final class BuildWatcher {
         self.stream = nil
     }
 
-    /// True for `…/Build/Products/<Config>-iphoneos` and anything inside a `.app` there.
+    /// True for `…/Build/Products/<Config>-iphoneos` or `<Config>-iphonesimulator` and anything
+    /// inside a `.app` there.
     /// Pure, unit tested.
     nonisolated static func isBuildProductPath(_ path: String) -> Bool {
         let parts = path.split(separator: "/")
         guard let products = parts.indices.dropFirst().first(where: { parts[$0] == "Products" && parts[$0 - 1] == "Build" }),
-              products + 1 < parts.count, parts[products + 1].hasSuffix("-iphoneos") else { return false }
+              products + 1 < parts.count,
+              parts[products + 1].hasSuffix("-iphoneos") || parts[products + 1].hasSuffix("-iphonesimulator") else { return false }
         let rest = parts.count - (products + 2)
         return rest == 0 || parts[products + 2].hasSuffix(".app")
     }

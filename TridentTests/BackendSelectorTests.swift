@@ -94,4 +94,54 @@ struct DisplayOrderTests {
         let merged = BackendSelector.merge(devicectl: [onDemand, usbA, connectedWiFi, usbB], iosDeploy: nil, force: nil)
         #expect(merged.map(\.id) == ["U1", "U2", "W1", "W2"])
     }
+
 }
+
+/// Simulators (1.4) join the list after the phones.
+struct SimulatorListTests {
+    func device(_ id: String, connection: ConnectionType = .usb, backend: BackendKind) -> Device {
+        Device(id: id, name: id, osVersion: "18.5", connection: connection, backend: backend)
+    }
+
+    func sim(_ id: String) -> Device {
+        Device(id: id, name: id, osVersion: "27.0", connection: .simulator, backend: .simctl)
+    }
+
+    @Test func simulatorsComeAfterEveryPhone() {
+        var onDemand = device("WD", connection: .wifi, backend: .devicectl)
+        onDemand.isConnected = false
+        let merged = BackendSelector.merge(
+            devicectl: [onDemand, device("U", backend: .devicectl)],
+            iosDeploy: nil, simulators: [sim("S1"), sim("S2")], force: nil)
+        #expect(merged.map(\.id) == ["U", "WD", "S1", "S2"])
+    }
+
+    @Test func forceBackendNeverHidesSimulators() {
+        for force in [BackendKind.iosDeploy, .devicectl] {
+            let merged = BackendSelector.merge(devicectl: [device("U", backend: .devicectl)],
+                                               iosDeploy: [device("U", backend: .iosDeploy)],
+                                               simulators: [sim("S")], force: force)
+            #expect(merged.last?.id == "S" && merged.last?.backend == .simctl)
+        }
+        #expect(BackendSelector.merge(devicectl: nil, iosDeploy: nil, simulators: [sim("S")], force: nil).map(\.id) == ["S"])
+        // "simctl" is not a physical-device backend to force.
+        #expect(BackendSelector.forcedBackend("simctl") == nil)
+    }
+
+    @Test func aSimulatorIsNeverListedTwice() {
+        // devicectl drops simulated devices; if one ever came through, the phone entry stays alone.
+        let merged = BackendSelector.merge(devicectl: [device("X", backend: .devicectl)], iosDeploy: nil,
+                                           simulators: [sim("X"), sim("S")], force: nil)
+        #expect(merged.map(\.id) == ["X", "S"])
+        #expect(merged[0].backend == .devicectl)
+    }
+
+    /// Coming to the front lists simulators only: phones (and their order) stay as they were.
+    @Test func replacingSimulatorsKeepsPhones() {
+        let before = [device("U", backend: .devicectl), device("W", connection: .wifi, backend: .devicectl), sim("Old")]
+        let after = BackendSelector.replacingSimulators(in: before, with: [sim("New1"), sim("New2")])
+        #expect(after.map(\.id) == ["U", "W", "New1", "New2"])
+        #expect(BackendSelector.replacingSimulators(in: before, with: []).map(\.id) == ["U", "W"])
+    }
+}
+
