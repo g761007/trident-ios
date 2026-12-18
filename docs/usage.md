@@ -46,8 +46,8 @@ Nothing is ever installed automatically.
 
 - Simulators that are already running (booted) are listed after your devices, marked **Simulator**, with their iOS version and model. Trident does not start or shut down simulators: start one in Xcode or the Simulator app.
 - When Trident comes to the front it lists the running simulators again (devices are left alone), so a simulator you just started shows up by itself. ⇧⌘R refreshes everything.
-- A simulator needs a **simulator build** (built with a simulator as the run destination, `*-iphonesimulator/*.app`); a device needs a device build. One install uses one build, so with a device build chosen, checked simulators are skipped, and the other way round. The row and the bottom bar offer **Use Simulator Build** (or **Use Device Build**) when the app has one; otherwise the row says how to make one.
-- The build menu and the app's title mark simulator builds (*Debug · Simulator*). *Launch after install* works on simulators too and closes a running copy of the app first.
+- A simulator needs a **simulator build** (built with a simulator as the run destination, `*-iphonesimulator/*.app`); a device needs a device build. One install uses one build, so with a device build chosen, checked simulators are skipped, and the other way round. The row says so in grey (nothing is wrong with the device) and, with the bottom bar for checked ones, offers **Use Simulator Build** (or **Use Device Build**) when the app has one; otherwise the row says how to make one.
+- Before you choose a build, small icons show which kinds an app has: a phone for a device build, a Mac with a phone for a simulator build. They sit under the app's ⌘ number in the list and before each build in the build menu (and in the **+** menu). The title also marks a chosen simulator build (*Debug · Simulator*). *Launch after install* works on simulators too and closes a running copy of the app first.
 - Simulators install one at a time.
 
 ## Where Trident finds builds
