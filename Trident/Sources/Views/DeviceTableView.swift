@@ -190,12 +190,13 @@ struct DeviceRowView: View {
     }
 
     /// The chosen build is the other kind (device or simulator): the reason, and the newest
-    /// build this device needs when there is one ("Use Simulator Build").
+    /// build this device needs when there is one ("Use Simulator Build"). Grey, not orange:
+    /// nothing is wrong with the device; checked ones are also named on the status line.
     @ViewBuilder
     private func platformMismatch(_ reason: String, device: Device) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Label(reason, systemImage: "exclamationmark.triangle")
-                .foregroundStyle(.orange).font(.callout).lineLimit(2).help(reason)
+            Label(reason, systemImage: "minus.circle")
+                .foregroundStyle(.secondary).font(.callout).lineLimit(2).help(reason)
             if let build = state.switchBuild(for: device) {
                 Button(device.isSimulator ? UIText.useSimulatorBuild : UIText.useDeviceBuild) {
                     state.selectApp(build.appURL, source: device.isSimulator ? "use simulator build" : "use device build")
