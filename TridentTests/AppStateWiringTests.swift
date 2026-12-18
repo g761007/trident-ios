@@ -328,4 +328,33 @@ struct SimulatorStateTests {
         #expect(state.retryPlan == .sameBuild)
         #expect(state.statusContext.failedNames == ["Test A"])
     }
+
+    /// English keeps "On device" for simulators (owner's choice); Chinese must not call a simulator a phone.
+    @Test func simulatorRowsSayOnDeviceInEnglishAndSimulatorInChinese() throws {
+        let store = SettingsStore.temporary()
+        defer { store.removeAll() }
+        let state = AppState(settings: store, loadSettings: false)
+        state.roster.add(bundleID: "lumen", displayName: "Lumen", path: nil, now: Date())
+        state.roster.add(bundleID: "orbit", displayName: "Orbit Notes", path: nil, now: Date())
+        let phone = Device(id: "A", name: "Test A", osVersion: "27.0", connection: .usb, backend: .devicectl)
+        let sim = Device(id: "S", name: "Test Sim", osVersion: "27.0", connection: .simulator, backend: .simctl)
+        state.devices = [phone, sim]
+        for id in ["A", "S"] {
+            state.history[id] = ["lumen": DeviceResult(deviceID: id, deviceName: "Test \(id)", outcome: .installed, buildNumber: "7", at: nil)]
+        }
+        state.switchApp(to: "lumen")
+        #expect(state.onDeviceText(phone) == "On device: Lumen (7) · ")
+        #expect(state.onDeviceText(sim) == "On device: Lumen (7) · ")
+        state.switchApp(to: "orbit")
+        #expect(state.onDeviceText(phone) == "On device: Lumen (7) · no Orbit Notes")
+        #expect(state.onDeviceText(sim) == "On device: Lumen (7) · no Orbit Notes")
+
+        let path = try #require(Bundle.main.path(forResource: "zh-Hant", ofType: "lproj"))
+        let zh = try #require(Bundle(path: path))
+        func zhText(_ key: String) -> String { zh.localizedString(forKey: key, value: "MISSING", table: nil) }
+        #expect(String(format: zhText("On simulator: %@ (%@) · %@"), "Lumen", "7", "昨天") == "模擬器上：Lumen (7) · 昨天")
+        #expect(String(format: zhText("On simulator: %@ (%@) · no %@"), "Lumen", "7", "Orbit Notes") == "模擬器上：Lumen (7) · 沒有 Orbit Notes")
+        #expect(zhText("On device: %@ (%@) · %@").hasPrefix("手機上："))   // phones keep their wording
+        #expect(zhText("Devices") == "裝置")                                // the list holds phones and simulators
+    }
 }
