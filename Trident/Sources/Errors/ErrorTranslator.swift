@@ -46,6 +46,9 @@ nonisolated enum ErrorTranslator {
     /// "invalid device" is verified (Xcode 27.2, unknown UDID); the shutdown wording is GUESSED.
     static let simulatorNotRunningNeedles = ["invalid device", "current state: shutdown", "device is not booted",
                                              "no devices are booted"]
+    /// The only `rules` that can apply to a simulator. The others are about a physical device
+    /// (pairing, Developer Mode, lock, provisioning profile, cable) and would give wrong advice.
+    static let simulatorRuleKinds: [DeployError.Kind] = [.insufficientSpace]
 
     // MARK: - Entry points
 
@@ -85,7 +88,10 @@ nonisolated enum ErrorTranslator {
             ?? lines.last
         let title = message.map { $0.count > 160 ? String($0.prefix(160)) + "…" : $0 }
             ?? "\(fallbackTitle) (simctl exit code \(exitStatus))"
-        return translate(text: output, raw: raw, device: device, fallbackTitle: title)
+        if let rule = rules.first(where: { simulatorRuleKinds.contains($0.kind) && $0.needles.contains(where: lower.contains) }) {
+            return make(rule.kind, device: device, raw: raw)
+        }
+        return DeployError(kind: .unknown, title: title, recovery: "See the log for the full output.", raw: raw)
     }
 
     static func translate(text: String, raw: String, device: Device?, fallbackTitle: String) -> DeployError {

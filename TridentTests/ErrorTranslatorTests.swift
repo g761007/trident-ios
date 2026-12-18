@@ -118,5 +118,29 @@ struct ErrorTranslatorTests {
         #expect(error.raw.contains("IXUserPresentableErrorDomain"))
         #expect(ErrorTranslator.translate(simctlOutput: "", exitStatus: 2, device: sim).title == "Install failed (simctl exit code 2)")
     }
+
+    /// Wording the device rules match must not give a simulator device advice
+    /// (provisioning profile, USB cable, pairing, Developer Mode).
+    @Test func simctlTextNeverGivesDeviceOnlyAdvice() {
+        let notForThisDevice = "An error was encountered processing the command (domain=IXErrorDomain, code=13):\nThis app cannot be installed on this device."
+        let profile = ErrorTranslator.translate(simctlOutput: notForThisDevice, exitStatus: 1, device: sim)
+        #expect(profile.kind == .unknown)
+        #expect(profile.title == "This app cannot be installed on this device.")
+        #expect(!profile.recovery.contains("profile"))
+        #expect(profile.raw.contains("IXErrorDomain"))
+
+        for text in ["The device was not found.", "No device found", "Developer Mode is turned off",
+                     "The device is locked", "not paired with the device", "The provisioning profile has expired"] {
+            let error = ErrorTranslator.translate(simctlOutput: text, exitStatus: 1, device: sim)
+            #expect(error.kind == .unknown, "\(text)")
+            #expect(error.title == text)
+        }
+        // Simulator rules still apply.
+        #expect(ErrorTranslator.translate(simctlOutput: "Not enough space to install", exitStatus: 1, device: sim).kind == .insufficientSpace)
+        #expect(ErrorTranslator.translate(simctlOutput: "Invalid device: X", exitStatus: 148, device: sim).kind == .simulatorNotRunning)
+        // The same text from ios-deploy is still a device error.
+        #expect(ErrorTranslator.translate(iosDeployOutput: "This app cannot be installed on this device.", exitStatus: 1,
+                                          device: nil).kind == .deviceNotInProfile)
+    }
 }
 
