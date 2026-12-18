@@ -3,7 +3,7 @@
 //  Trident
 //
 //  Debug builds only: fake apps, devices and batches for checking the interface without a
-//  phone (spec mockups AF01–AF15). Launch with `-UIFixture AF05` and optionally
+//  phone (spec mockups AF01–AF15, plus SIM01: phones and simulators). Launch with `-UIFixture AF05` and optionally
 //  `-UIFixtureAppearance dark`. Uses a throwaway settings store; never lists devices,
 //  scans builds or installs. Release builds do not contain this file's code.
 //
@@ -34,14 +34,15 @@ enum UIFixtures {
     private static let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("TridentUIFixtures")
 
     private static func makeApp(_ name: String, id: String, version: String, build: String,
-                                config: String = "Debug", age: TimeInterval) -> (URL, AppBundleInfo) {
-        let url = root.appendingPathComponent("\(name)-\(config)/Build/Products/\(config)-iphoneos/\(name).app")
+                                config: String = "Debug", platform: BuildPlatform = .device, age: TimeInterval) -> (URL, AppBundleInfo) {
+        let url = root.appendingPathComponent("\(name)-\(config)/Build/Products/\(config)\(platform.folderSuffix)/\(name).app")
         let fm = FileManager.default
         try? fm.removeItem(at: url)
         try? fm.createDirectory(at: url.appendingPathComponent("_CodeSignature"), withIntermediateDirectories: true)
         let plist: [String: Any] = ["CFBundleIdentifier": id, "CFBundleName": name, "CFBundleDisplayName": name,
                                     "CFBundleShortVersionString": version, "CFBundleVersion": build,
-                                    "MinimumOSVersion": "18.0", "UIDeviceFamily": [1]]
+                                    "MinimumOSVersion": "18.0", "UIDeviceFamily": [1],
+                                    "DTPlatformName": platform == .simulator ? "iphonesimulator" : "iphoneos"]
         try? PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
             .write(to: url.appendingPathComponent("Info.plist"))
         let signature = url.appendingPathComponent("_CodeSignature/CodeResources")
@@ -56,6 +57,12 @@ enum UIFixtures {
         var d = Device(id: "fixture-\(letter)", name: phone(letter), osVersion: os, connection: wifi ? .wifi : .usb,
                        backend: .devicectl, kind: .iPhone)
         d.model = ["A": "iPhone 17 Pro", "B": "iPhone 16", "C": "iPhone 15 Pro", "D": "iPhone XS"][letter]
+        return d
+    }
+
+    private static func simulator(_ model: String, id: String, os: String) -> Device {
+        var d = Device(id: id, name: model, osVersion: os, connection: .simulator, backend: .simctl, kind: .iPhone)
+        d.model = model
         return d
     }
 
@@ -192,6 +199,24 @@ enum UIFixtures {
             state.switchApp(to: lumenID)
             state.removeApp("com.example.orbit")
             state.showTransient(StatusLine.emptySlotItem(slot: 3, resolution: state.roster.resolve(slot: 3)), seconds: 3600)
+        case "SIM01":
+            // Orbit Notes with a simulator build chosen: two simulators from its last batch are
+            // checked, the phones are grey and offer "Use Device Build". Orbit has both kinds.
+            let orbitSim = makeApp("Orbit Notes", id: "com.example.orbit", version: "1.0", build: "8",
+                                   platform: .simulator, age: 240)
+            state.recentBuilds.insert(BuildCandidate(appURL: orbitSim.0, info: orbitSim.1, buildDate: orbitSim.1.buildDate ?? Date(),
+                                                     configuration: "Debug", projectName: "Orbit Notes"), at: 0)
+            let s1 = simulator("iPhone 17 Pro", id: "fixture-S1", os: "27.2")
+            let s2 = simulator("iPhone Air", id: "fixture-S2", os: "27.2")
+            state.devices = [a, b, c, s1, s2]
+            let simResults = [DeviceResult(deviceID: s1.id, deviceName: s1.name, outcome: .installed, buildNumber: "7", at: Date().addingTimeInterval(-day)),
+                              DeviceResult(deviceID: s2.id, deviceName: s2.name, outcome: .installed, buildNumber: "7", at: Date().addingTimeInterval(-day))]
+            state.records["com.example.orbit"] = AppBatchRecord(bundleID: "com.example.orbit", startedAt: Date().addingTimeInterval(-day),
+                                                                results: simResults)
+            state.history[s1.id] = ["com.example.orbit": simResults[0]]
+            state.history[s2.id] = ["com.example.orbit": simResults[1]]
+            state.switchApp(to: "com.example.orbit")
+            state.appURL = orbitSim.0
         case "AF15":
             state.devices = [a, b, c, d]
             state.switchApp(to: lumenID)

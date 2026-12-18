@@ -26,7 +26,7 @@ Full release process, Sparkle keys, approvals and what is frozen after 1.3.0: `d
 
 The shared scheme is committed (`xcshareddata/xcschemes/Trident.xcscheme`; its TestAction sets `language = "en"`). There is no lint configuration. Verifying real installs needs a paired iPhone/iPad; never put device UDIDs in commits or fixtures (fixtures are de-identified, example apps are fictional: Lumen, Tidepool, Orbit Notes, Quill).
 
-Checking the interface without a device: Debug builds accept `-UIFixture AF01` … `AF15` (mockups in `docs/design/1.3/`), plus `-UIFixtureAppearance dark` and `-AppleLanguages "(zh-Hant)"`. Fixtures use a throwaway settings store and never list devices, scan builds, start Sparkle or install. Launch the binary with `DEVELOPER_DIR=/nonexistent -ApplePersistenceIgnoreState YES` as extra safety.
+Checking the interface without a device: Debug builds accept `-UIFixture AF01` … `AF15` (mockups in `docs/design/1.3/`) and `SIM01` (phones and simulators, a simulator build chosen; the README simulator screenshots), plus `-UIFixtureAppearance dark` and `-AppleLanguages "(zh-Hant)"`. Fixtures use a throwaway settings store and never list devices, scan builds, start Sparkle or install. Launch the binary with `DEVELOPER_DIR=/nonexistent -ApplePersistenceIgnoreState YES` as extra safety.
 
 ## Project settings that matter
 
