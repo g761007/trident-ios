@@ -19,4 +19,8 @@ When an install fails, the row says what went wrong and what to do; the full too
 
 If a message isn't recognized, Trident shows the tool's own message; press **Copy** in the log to share the full output.
 
+**Simulators.** `simctl` reports errors as plain text, so for a simulator Trident only recognizes *is not running* and *Not enough storage*. Any other simctl error shows simctl's own message line as the row's title, never advice meant for a physical device (cable, pairing, provisioning profile); the full output is in the log.
+
+**No simulators listed.** Trident lists only simulators that are already running (booted) and never starts one. If `simctl` doesn't answer within 15 seconds, Trident stops it and the log says *simctl … did not finish within 15 s and was stopped*; physical devices are still listed. This usually means the Simulator service is stuck: quit and reopen the Simulator app (or restart the Mac), then refresh devices (⇧⌘R).
+
 A device skipped by a check before installing (orange tag) is not an install failure: click the tag to read why. See *Checks before installing* in [Using Trident](usage.md#what-trident-does-for-you).

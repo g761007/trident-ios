@@ -44,7 +44,7 @@ brew install --cask g761007/tap/trident-ios
 
 要把剛建好的版本裝到幾支測試機，通常得在 Xcode 裡切換目標裝置、每支手機各跑一次，裝完還不確定每支手機上現在是哪個 build。
 
-Trident 把這件事集中在一個地方。Trident 開著時，你在 Xcode 建置的每個實機 App 都會出現在側欄，有固定的快捷鍵（⌘1–⌘9）。每個 App 記得上次裝到哪幾支手機，所以下次安裝只要一個快捷鍵（⌘R）。底部那一列永遠像一句話：這個 build，裝到這幾支手機。
+Trident 把這件事集中在一個地方。Trident 開著時，你在 Xcode 建置的每個 App（實機或模擬器 build）都會出現在側欄，有固定的快捷鍵（⌘1–⌘9）。每個 App 記得上次裝到哪幾支手機，所以下次安裝只要一個快捷鍵（⌘R）。底部那一列永遠像一句話：這個 build，裝到這幾支手機。
 
 有問題時，Trident 會在安裝之前就告訴你，不是等安裝失敗才知道。如果你確定沒問題，「仍要安裝」只對這支手機、這個 App、這個 build 有效。你沒按「安裝」，就什麼都不會裝。
 
@@ -52,7 +52,7 @@ Trident 使用 Apple 的 `xcrun devicectl`（隨 Xcode 安裝）；iOS 16 以前
 
 ## 使用流程
 
-1. **在 Xcode 建置**（Trident 開著時）。Trident 會抓到新的實機 build，並標上「剛建置」。
+1. **在 Xcode 建置**（Trident 開著時）。Trident 會抓到新的 build（實機或模擬器），並標上「剛建置」。
 2. **在側欄選 App**（⌘1–⌘9）。上次裝過的手機會再勾起來。
 3. **安裝**（⌘R）。每支手機各自顯示結果，失敗的可以重試。
 
@@ -63,11 +63,28 @@ Trident 使用 Apple 的 `xcrun devicectl`（隨 Xcode 安裝）；iOS 16 以前
 - **裝之前先檢查：** 最低 iOS 版本、iPhone 或 iPad、描述檔包含的手機與到期日；「仍要安裝」只對這支手機 × 這個 App × 這個 build 有效。[說明（英文）](docs/usage.md#what-trident-does-for-you)
 - **結果清楚：** 每支手機一列，寫出失敗原因和下一步。[疑難排解（英文）](docs/troubleshooting.md)
 - **重試會用新的 build：** Xcode 又建了新版時，重試按鈕會先寫出新的 build 編號，例如「重試 → (319)」。[說明（英文）](docs/usage.md#how-to-use)
-- **自動找 build：** DerivedData 裡最新的實機 build，加上你自己加入的資料夾。[說明（英文）](docs/usage.md#where-trident-finds-builds)
+- **自動找 build：** DerivedData 裡最新的實機和模擬器 build，加上你自己加入的資料夾。[說明（英文）](docs/usage.md#where-trident-finds-builds)
 - **USB 與 Wi‑Fi：** Wi‑Fi 安裝比較慢，超過 10 分鐘會停止。[說明（英文）](docs/usage.md#wi-fi-devices)
-- **iOS 模擬器：** 已經開著的模擬器會列在手機後面，裝的是同一個 App 的模擬器 build。[說明（英文）](docs/usage.md#ios-simulators)
+- **iOS 模擬器：** 已經開著的模擬器會列在手機後面，裝的是同一個 App 的模擬器 build。[說明](#ios-模擬器)
 - **鍵盤操作：** ⌘1–⌘9、⌘R、⌥⌘R 等。[快捷鍵（英文）](docs/usage.md#keyboard-shortcuts)
 - **介面有英文與繁體中文**，並支援 VoiceOver。
+
+## iOS 模擬器
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/SIM01-zh-Hant-dark.png">
+  <img src="docs/images/SIM01-zh-Hant-light.png" alt="Trident 選了 Orbit Notes 的模擬器 build：勾了兩個 iOS 模擬器，三支測試機顯示為灰色，並有「改用實機 build」連結">
+</picture>
+
+<p align="center"><sub>示意資料：截圖裡的 App、手機和模擬器都是虛構的。</sub></p>
+
+- **只用已經開著的模擬器。** 已經開著（booted）的模擬器會列在手機後面，標成「模擬器」。Trident 不會開啟、關閉或清除模擬器：請在 Xcode 或 Simulator App 裡開啟，切回 Trident 時就會出現。
+- **模擬器要用模擬器 build。** 在 Xcode 把執行目標選成模擬器再建置。Trident 會在 DerivedData 找到這些 build，和實機 build 列在一起。
+- **一次安裝只用一種 build。** 選了模擬器 build 時會略過手機，選了實機 build 時會略過模擬器。這些列會變成灰色（裝置本身沒有問題），並提供「改用實機 build」或「改用模擬器 build」，點一下就換好 build。
+- **一眼看出 App 有哪些 build。** 側欄 ⌘ 編號下方和 build 選單裡的小圖示，標出有沒有實機 build（手機圖示）、模擬器 build（Mac 加手機圖示），或兩種都有。
+- **自己排一條隊。** 模擬器一次裝一台，可以和手機同時進行，一樣算在「最多 3 支同時裝」裡。
+
+更多說明（英文）：[Using Trident 的 iOS Simulators](docs/usage.md#ios-simulators)。
 
 ## 系統需求
 
@@ -106,7 +123,7 @@ Trident 1.3 是 AppDeployX 的下一版，換了名稱和 bundle id。AppDeployX
 
 以下文件目前只有英文版。
 
-- [Using Trident](docs/usage.md)：操作步驟、快捷鍵、Wi‑Fi 手機、build 從哪裡來
+- [Using Trident](docs/usage.md)：操作步驟、快捷鍵、Wi‑Fi 手機、iOS 模擬器、build 從哪裡來
 - [Troubleshooting](docs/troubleshooting.md)：各種安裝訊息的意思和處理方式
 - [Advanced settings](docs/advanced-settings.md)：ios-deploy、指定安裝工具、同時安裝數量
 - [Upgrading from AppDeployX 1.2](docs/upgrading-from-appdeployx.md)
