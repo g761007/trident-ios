@@ -10,6 +10,9 @@ import Foundation
 /// Lists only: it never boots, shuts down or erases a simulator.
 nonisolated struct SimctlBackend: DeviceBackend {
     static let xcrun = URL(fileURLWithPath: "/usr/bin/xcrun")
+    /// simctl has no timeout option; a hung CoreSimulatorService would otherwise hold up the
+    /// whole device refresh. Listing normally takes well under a second.
+    static let listTimeout: TimeInterval = 15
 
     var kind: BackendKind { .simctl }
 
@@ -51,13 +54,14 @@ nonisolated struct SimctlBackend: DeviceBackend {
 
     // MARK: - Running
 
-    private func simctl(_ arguments: [String], log: LogSink?) async throws -> ProcessResult {
-        try await ProcessRunner.run(executable: Self.xcrun, arguments: ["simctl"] + arguments, onOutput: log)
+    private func simctl(_ arguments: [String], timeout: TimeInterval? = nil, log: LogSink?) async throws -> ProcessResult {
+        try await ProcessRunner.run(executable: Self.xcrun, arguments: ["simctl"] + arguments, timeout: timeout, onOutput: log)
     }
 
     /// Runs `simctl list <arguments> --json` and returns the parsed object.
+    /// Throws `ProcessTimeoutError` after `listTimeout`.
     private func listJSON(_ arguments: [String]) async throws -> [String: Any] {
-        let result = try await simctl(["list"] + arguments + ["--json"], log: nil)
+        let result = try await simctl(["list"] + arguments + ["--json"], timeout: Self.listTimeout, log: nil)
         guard result.succeeded, let object = Self.jsonObject(in: result.output) else {
             throw ErrorTranslator.translate(simctlOutput: result.output, exitStatus: result.status, device: nil,
                                             fallbackTitle: "simctl could not list simulators")

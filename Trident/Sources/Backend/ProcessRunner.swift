@@ -14,12 +14,23 @@ nonisolated struct ProcessResult: Sendable {
     var succeeded: Bool { reason == .exit && status == 0 }
 }
 
+/// The tool did not finish within the time given to `ProcessRunner.run` and was terminated.
+nonisolated struct ProcessTimeoutError: LocalizedError, Sendable {
+    let command: String
+    let seconds: TimeInterval
+
+    var errorDescription: String? { "\(command) did not finish within \(Int(seconds)) s and was stopped." }
+}
+
 /// Runs an external tool off the main thread, streams its output and
 /// terminates it when the calling Task is cancelled.
 nonisolated enum ProcessRunner {
+    /// - Parameter timeout: for tools without a timeout of their own (simctl): after this many
+    ///   seconds the process is terminated and `ProcessTimeoutError` is thrown right away.
     static func run(
         executable: URL,
         arguments: [String],
+        timeout: TimeInterval? = nil,
         onOutput: (@Sendable (String) -> Void)? = nil
     ) async throws -> ProcessResult {
         let process = Process()
@@ -34,6 +45,7 @@ nonisolated enum ProcessRunner {
 
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<ProcessResult, Error>) in
+                let once = ResumeOnce(continuation)
                 handle.readabilityHandler = { h in
                     let data = h.availableData
                     guard !data.isEmpty else { return }
@@ -43,19 +55,28 @@ nonisolated enum ProcessRunner {
                     handle.readabilityHandler = nil
                     let rest = handle.readDataToEndOfFile()
                     if let text = buffer.append(rest) { onOutput?(text) }
-                    continuation.resume(returning: ProcessResult(
+                    once.resume(with: .success(ProcessResult(
                         status: proc.terminationStatus,
                         reason: proc.terminationReason,
                         output: buffer.text
-                    ))
+                    )))
                 }
                 do {
                     try process.run()
                     if Task.isCancelled { process.terminate() }
+                    if let timeout {
+                        let command = ([executable.lastPathComponent] + arguments).joined(separator: " ")
+                        DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
+                            guard process.isRunning else { return }
+                            process.terminate()
+                            // Not waiting for the exit: a hung tool must not hold up the caller.
+                            once.resume(with: .failure(ProcessTimeoutError(command: command, seconds: timeout)))
+                        }
+                    }
                 } catch {
                     handle.readabilityHandler = nil
                     process.terminationHandler = nil
-                    continuation.resume(throwing: error)
+                    once.resume(with: .failure(error))
                 }
             }
         } onCancel: {
@@ -80,5 +101,21 @@ private nonisolated final class OutputBuffer: @unchecked Sendable {
     var text: String {
         lock.lock(); defer { lock.unlock() }
         return String(decoding: data, as: UTF8.self)
+    }
+}
+
+/// Resumes a continuation once: the process's exit and its timeout can both try.
+private nonisolated final class ResumeOnce: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<ProcessResult, Error>?
+
+    init(_ continuation: CheckedContinuation<ProcessResult, Error>) { self.continuation = continuation }
+
+    func resume(with result: Result<ProcessResult, Error>) {
+        lock.lock()
+        let continuation = self.continuation
+        self.continuation = nil
+        lock.unlock()
+        continuation?.resume(with: result)
     }
 }
