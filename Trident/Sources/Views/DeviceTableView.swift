@@ -129,8 +129,12 @@ struct DeviceRowView: View {
             }
             .frame(width: 172, alignment: .leading)
             .opacity(row.isDimmed ? 0.55 : 1)
-            status
-                .frame(maxWidth: .infinity, alignment: .leading)
+            // A Spacer, not a frame: a row with no status (EmptyView) would otherwise shrink and
+            // be centred, e.g. a simulator Trident never installed to.
+            HStack(spacing: 0) {
+                status
+                Spacer(minLength: 0)
+            }
             action
         }
         .padding(.horizontal, 12)
