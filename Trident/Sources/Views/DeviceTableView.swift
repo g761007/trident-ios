@@ -184,7 +184,7 @@ struct DeviceRowView: View {
             preflight(problem)
         } else if let record = state.currentRecord?.result(for: row.id), record.outcome == .failed || record.outcome == .cancelled {
             recordStatus(record)
-        } else if let text = state.onDeviceText(row.id) {
+        } else if let text = state.onDeviceText(device) {
             Text(text).foregroundStyle(.secondary).lineLimit(1)
         }
     }

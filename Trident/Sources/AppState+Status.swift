@@ -68,17 +68,25 @@ extension AppState {
     }
 
     /// "On device: Lumen (317) · yesterday 18:20" — from Trident's own install history.
-    func onDeviceText(_ deviceID: String) -> String? {
+    /// The "On simulator" keys read "On device" in English too (owner's choice); zh-Hant says 模擬器上.
+    func onDeviceText(_ device: Device) -> String? {
         guard let bundleID = currentBundleID else { return nil }
-        let installs = history[deviceID] ?? [:]
+        let installs = history[device.id] ?? [:]
         if let mine = installs[bundleID] {
             let name = roster.entry(bundleID)?.displayName ?? bundleID
             let when = mine.at.map { $0.formatted(.relative(presentation: .named)) } ?? ""
-            return String(localized: "On device: \(name) (\(mine.buildNumber ?? "?")) · \(when)")
+            let build = mine.buildNumber ?? "?"
+            return device.isSimulator
+                ? String(localized: "On simulator: \(name) (\(build)) · \(when)")
+                : String(localized: "On device: \(name) (\(build)) · \(when)")
         }
         if let (otherID, other) = installs.max(by: { ($0.value.at ?? .distantPast) < ($1.value.at ?? .distantPast) }) {
             let otherName = roster.entry(otherID)?.displayName ?? otherID
-            return String(localized: "On device: \(otherName) (\(other.buildNumber ?? "?")) · no \(currentAppName ?? "")")
+            let build = other.buildNumber ?? "?"
+            let current = currentAppName ?? ""
+            return device.isSimulator
+                ? String(localized: "On simulator: \(otherName) (\(build)) · no \(current)")
+                : String(localized: "On device: \(otherName) (\(build)) · no \(current)")
         }
         return nil
     }
