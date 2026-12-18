@@ -80,6 +80,7 @@ the built app with `generate_keys -p` before signing.
    `CURRENT_PROJECT_VERSION` (`CFBundleVersion`) must be a whole number larger than every
    build in the appcast, or Sparkle will not offer the update. Write
    `docs/release-notes/<version>.md`: it is embedded in the update prompt (markdown).
+   Add the version to `CHANGELOG.md` (move the `Unreleased` entries under it, with the date).
 
 2. **Build, sign, notarize** (owner's Mac, normal shell with the real `HOME`):
 
