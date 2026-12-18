@@ -279,4 +279,53 @@ struct SimulatorStateTests {
         #expect(state.statusContext.platformMismatch?.needs == .device)
         #expect(state.platformBlockReason(for: phone) == "Needs a device build; this is a simulator build.")
     }
+
+    /// A device-build batch where the phone failed is not offered for Retry with the simulator
+    /// build: Retry would skip the phone and do nothing (a dead "Retry → (7)" button).
+    @Test func choosingTheOtherKindOfBuildDoesNotOfferRetryOfTheLastBatch() throws {
+        let dd = FakeDerivedData()
+        let deviceBuild = try dd.app("Lumen", folder: "L-abcdefghijklmnopqrstuvwxyzab", bundleID: "lumen", age: 300)
+        let simBuild = try dd.app("Lumen", folder: "L-abcdefghijklmnopqrstuvwxyzab", config: "Debug-iphonesimulator",
+                                  bundleID: "lumen", age: 600)
+        let store = SettingsStore.temporary()
+        defer { store.removeAll() }
+        let state = AppState(settings: store, loadSettings: false)
+        state.roster.add(bundleID: "lumen", displayName: "Lumen", path: nil, now: Date())
+        state.recentBuilds = BuildScanner.scan(roots: [dd.root], now: dd.now).builds
+        let phone = Device(id: "A", name: "Test A", osVersion: "27.0", connection: .usb, backend: .devicectl)
+        let sim = Device(id: "S", name: "Test Sim", osVersion: "27.0", connection: .simulator, backend: .simctl)
+        state.devices = [phone, sim]
+        state.switchApp(to: "lumen")
+        #expect(state.appInfo?.platform == .device)
+
+        // The device-build batch ended: the phone failed, the simulator was skipped.
+        let t = Date(timeIntervalSince1970: 1_000)
+        let batch = BatchRun(appURL: deviceBuild, app: try AppBundleInfo.read(appURL: deviceBuild), startedAt: t, jobs: [
+            DeviceJob(device: phone, state: .active(.failed(ErrorTranslator.make(.deviceLocked, device: phone, raw: ""), at: t))),
+            DeviceJob(device: sim, state: .skipped(reason: "Needs a simulator build; this is a device build.", canOverride: false)),
+        ])
+        state.batchBundleID = "lumen"
+        state.batch = batch
+        #expect(state.pageBatch != nil)
+        #expect(state.retryPlan == .sameBuild)
+        #expect(state.statusContext.failedNames == ["Test A"])
+
+        // "Use Simulator Build" (or the build menu): the phone's failure is not offered for Retry.
+        state.selectApp(simBuild, source: "test")
+        #expect(state.appInfo?.platform == .simulator)
+        #expect(state.pageBatch == nil)
+        #expect(state.retryPlan == .sameBuild)                 // not .newBuild(simulator build)
+        #expect(state.retryTitle("Retry") == "Retry")
+        let c = state.statusContext
+        #expect(c.retryNewBuild == nil)                         // no "New build 7: Retry installs it"
+        #expect(c.failedNames.isEmpty)
+        state.retry(["A"])
+        #expect(!state.isInstalling && state.batch == batch)   // nothing started, nothing changed
+
+        // Back to the device build: the batch and its Retry are shown again.
+        state.selectApp(deviceBuild, source: "test")
+        #expect(state.pageBatch == batch)
+        #expect(state.retryPlan == .sameBuild)
+        #expect(state.statusContext.failedNames == ["Test A"])
+    }
 }

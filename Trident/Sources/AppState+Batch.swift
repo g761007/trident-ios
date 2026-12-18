@@ -161,8 +161,14 @@ extension AppState {
     // MARK: - Retry (⌥⌘R)
 
     /// The batch shown on the current app's page, if any (S4: never another app's).
+    /// An ended batch of the other kind of build (device or simulator) than the chosen one is
+    /// not shown either: none of its devices could be retried with the chosen build. The page
+    /// shows the app's last batch line instead; choosing that kind again shows the batch again.
     var pageBatch: BatchRun? {
         guard let batch, batchBundleID != nil, batchBundleID == currentBundleID else { return nil }
+        if !batch.isBusy, let attempted = batch.app?.platform, let chosen = appInfo?.platform, attempted != chosen {
+            return nil
+        }
         return batch
     }
 
