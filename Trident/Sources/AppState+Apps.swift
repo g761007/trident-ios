@@ -71,9 +71,7 @@ extension AppState {
 
     /// The kinds of build (device, simulator) found for the current app, the chosen one included.
     var buildPlatforms: Set<BuildPlatform> {
-        var platforms = Set(currentBundleID.map { builds(of: $0).map(\.platform) } ?? [])
-        if let platform = appInfo?.platform { platforms.insert(platform) }
-        return platforms
+        BuildPlatform.available(in: currentBundleID.map(builds(of:)) ?? [], chosen: appInfo?.platform)
     }
 
     /// ⌘1–⌘9: switches to that app, or beeps and explains an empty number (S8).

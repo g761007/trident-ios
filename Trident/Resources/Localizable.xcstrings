@@ -1024,6 +1024,16 @@
         }
       }
     },
+    "Device build" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "實機 build"
+          }
+        }
+      }
+    },
     "Devices" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1956,6 +1966,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模擬器"
+          }
+        }
+      }
+    },
+    "Simulator build" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模擬器 build"
           }
         }
       }

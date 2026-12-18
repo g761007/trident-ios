@@ -49,6 +49,10 @@ nonisolated enum UIText {
         return String(localized: "\(names(devices)) need a device build")
     }
     static var useSimulatorBuild: String { String(localized: "Use Simulator Build") }
+    /// "Device build" / "Simulator build": the build kind icons in the sidebar and the build menu.
+    static func buildKind(_ platform: BuildPlatform) -> String {
+        platform == .simulator ? String(localized: "Simulator build") : String(localized: "Device build")
+    }
     static var useDeviceBuild: String { String(localized: "Use Device Build") }
 
     // The build changed.

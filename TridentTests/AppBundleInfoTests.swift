@@ -98,4 +98,39 @@ struct AppBundleInfoTests {
         #expect(try AppBundleInfo.read(appURL: makeApp(["CFBundleIdentifier": "x"])).platform == nil)
         #expect(try AppBundleInfo.read(appURL: makeApp(["CFBundleIdentifier": "x", "DTPlatformName": "macosx"])).platform == nil)
     }
+
+    // MARK: Build kinds shown before a build is chosen (sidebar, build menu)
+
+    func candidate(_ platform: BuildPlatform?) -> BuildCandidate {
+        var info = AppBundleInfo(bundleIdentifier: "com.example.lumen", displayName: "Lumen")
+        info.platform = platform
+        return BuildCandidate(appURL: URL(fileURLWithPath: "/tmp/\(UUID().uuidString)/Lumen.app"), info: info,
+                              buildDate: Date(), configuration: "Debug", projectName: "Lumen")
+    }
+
+    @Test func availableKindsListOnlyTheKindsThatWereBuilt() {
+        #expect(BuildPlatform.available(in: [candidate(.device), candidate(.device)], chosen: nil) == [.device])
+        #expect(BuildPlatform.available(in: [candidate(.simulator)], chosen: nil) == [.simulator])
+        #expect(BuildPlatform.available(in: [candidate(.device), candidate(.simulator)], chosen: nil) == [.device, .simulator])
+        #expect(BuildPlatform.available(in: [], chosen: nil).isEmpty)
+    }
+
+    @Test func availableKindsIncludeTheChosenBuildOutsideTheScannedFolders() {
+        // A simulator build chosen with "Choose .app…" is not scanned, but the app has one.
+        #expect(BuildPlatform.available(in: [candidate(.device)], chosen: .simulator) == [.device, .simulator])
+        #expect(BuildPlatform.available(in: [], chosen: .device) == [.device])
+        // A chosen build of unknown kind claims nothing.
+        #expect(BuildPlatform.available(in: [candidate(.simulator)], chosen: nil) == [.simulator])
+    }
+
+    @Test func aScannedBuildOfUnknownKindCountsAsADeviceBuild() {
+        // Same rule as the scanner: no platform in Info.plist means an `-iphoneos` folder build.
+        #expect(BuildPlatform.available(in: [candidate(nil)], chosen: nil) == [.device])
+    }
+
+    @Test func buildKindsAreShownDeviceFirst() {
+        #expect(BuildPlatform.allCases == [.device, .simulator])
+        #expect(UIText.buildKind(.device) == "Device build")
+        #expect(UIText.buildKind(.simulator) == "Simulator build")
+    }
 }

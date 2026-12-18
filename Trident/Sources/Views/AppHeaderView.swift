@@ -85,6 +85,13 @@ struct AppHeaderView: View {
         return String(localized: "Build \(build)")
     }
 
+    /// "✓ 4.2.0 (318) · Debug · Simulator · 5 min ago"; the icon before it shows the kind of build.
+    private func menuItemText(_ build: BuildCandidate) -> String {
+        let isCurrent = build.appURL.standardizedFileURL == state.appURL?.standardizedFileURL
+        let config = build.platform == .simulator ? Self.withSimulatorMark(build.configuration) : build.configuration
+        return "\(isCurrent ? "✓ " : "")\(build.info.versionText ?? "") · \(config) · \(AppRow.when(build.buildDate))"
+    }
+
     private var buildMenu: some View {
         let builds = state.builds(of: entry.id)
         let missing = state.buildState == .missing
@@ -94,10 +101,9 @@ struct AppHeaderView: View {
                     Button {
                         state.selectApp(build.appURL, source: "build menu")
                     } label: {
-                        let isCurrent = build.appURL.standardizedFileURL == state.appURL?.standardizedFileURL
-                        let config = build.platform == .simulator ? Self.withSimulatorMark(build.configuration) : build.configuration
-                        Text("\(isCurrent ? "✓ " : "")\(build.info.versionText ?? "") · \(config) · \(AppRow.when(build.buildDate))")
+                        Label { Text(verbatim: menuItemText(build)) } icon: { Image(systemName: BuildKindIcons.symbol(build.platform)) }
                     }
+                    .accessibilityLabel(Text(verbatim: UIText.buildKind(build.platform) + ", " + menuItemText(build)))
                 }
             }
             Button("Choose .app…") { isChoosingApp = true }
@@ -135,5 +141,26 @@ struct Badge: View {
             .padding(.vertical, 2)
             .background(Capsule().fill(color.opacity(0.15)))
             .foregroundStyle(color)
+    }
+}
+
+/// Small icons for the kinds of build an app has (a phone: device build; a Mac with a phone:
+/// simulator build), so the kind shows before a build is chosen.
+struct BuildKindIcons: View {
+    let platforms: Set<BuildPlatform>
+
+    static func symbol(_ platform: BuildPlatform) -> String {
+        platform == .simulator ? "macbook.and.iphone" : "iphone"
+    }
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(BuildPlatform.allCases.filter(platforms.contains), id: \.self) { platform in
+                Image(systemName: Self.symbol(platform))
+                    .help(Text(UIText.buildKind(platform)))
+            }
+        }
+        .font(.caption2)
+        .foregroundStyle(.secondary)
     }
 }

@@ -7,12 +7,20 @@ import Foundation
 
 /// Where an iOS build runs: on a physical device (`iphoneos`) or in the iOS Simulator
 /// (`iphonesimulator`). One kind never installs on the other.
-nonisolated enum BuildPlatform: String, Sendable, Equatable, Hashable {
+nonisolated enum BuildPlatform: String, Sendable, Equatable, Hashable, CaseIterable {
     case device
     case simulator
 
     /// The `Build/Products` folder suffix Xcode uses for this platform.
     var folderSuffix: String { self == .device ? "-iphoneos" : "-iphonesimulator" }
+
+    /// The kinds of build an app has: its scanned builds and the chosen one, which may live
+    /// outside the scanned folders. An unknown kind (nil) adds nothing.
+    static func available(in builds: [BuildCandidate], chosen: BuildPlatform?) -> Set<BuildPlatform> {
+        var platforms = Set(builds.map(\.platform))
+        if let chosen { platforms.insert(chosen) }
+        return platforms
+    }
 
     /// From Info.plist: `DTPlatformName` first, then `CFBundleSupportedPlatforms`.
     /// nil when neither names an iOS platform.
