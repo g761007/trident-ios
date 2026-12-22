@@ -9,8 +9,8 @@ import SwiftUI
 /// Its height is dragged with the handle on top (96–260 pt); the target bar never moves.
 struct LogDrawer: View {
     @EnvironmentObject var state: AppState
+    @ObservedObject var log: LogStore
     @State private var dragStart: CGFloat?
-    private let logBottomID = "LOG_BOTTOM"
 
     /// Devices that have log lines, in batch order, for the filter menu.
     private var filterDevices: [Device] {
@@ -32,31 +32,20 @@ struct LogDrawer: View {
                 .labelsHidden()
                 .fixedSize()
                 Button("Copy") { state.copyLog() }
-                    .disabled(state.logLines.isEmpty)
+                    .disabled(log.lines.isEmpty)
                 Button("Clear") { state.clearLog() }
             }
             .controlSize(.small)
             .padding(.horizontal, 10)
             .padding(.bottom, 4)
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(state.logLines.isEmpty ? String(localized: "No logs yet") : state.visibleLogText)
+            LogTextView(log: log, deviceID: state.logFilterDeviceID)
+                .overlay(alignment: .topLeading) {
+                    if log.lines.isEmpty {
+                        Text("No logs yet")
                             .font(.system(.footnote, design: .monospaced))
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Color.clear.frame(height: 0).id(logBottomID)
-                    }
-                    .padding(.horizontal, 10)
-                }
-                .onChange(of: state.logLines) {
-                    guard !state.logLines.isEmpty else { return }
-                    DispatchQueue.main.async {
-                        withAnimation(nil) { proxy.scrollTo(logBottomID, anchor: .bottom) }
+                            .padding(.horizontal, 10)
                     }
                 }
-                .onAppear { proxy.scrollTo(logBottomID, anchor: .bottom) }
-            }
         }
         .frame(height: state.logHeight)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.07)))
