@@ -119,7 +119,7 @@ Trident 1.3 is the next version of AppDeployX, with a new name and a new bundle 
 - [Advanced settings](docs/advanced-settings.md): ios-deploy, forcing an install tool, installs at the same time
 - [Upgrading from AppDeployX 1.2](docs/upgrading-from-appdeployx.md)
 - [Building from source](docs/building.md): build, test, release script, project structure
-- Release notes: [1.4.0](docs/release-notes/1.4.0.md) (install to booted iOS Simulators; simulator builds and build kind icons), [1.3.0](docs/release-notes/1.3.0.md) (renamed to Trident; app sidebar with fixed ⌘ numbers; per-app last batch; build checked before retry; Traditional Chinese; in-app updates and Homebrew), [1.2.0](docs/release-notes/1.2.0.md) and [1.1.0](docs/release-notes/1.1.0.md) (as AppDeployX), [changelog](CHANGELOG.md), [all downloads](https://github.com/g761007/trident-ios/releases)
+- Release notes: [1.4.1](docs/release-notes/1.4.1.md) (log updates no longer freeze the window during installs), [1.4.0](docs/release-notes/1.4.0.md) (install to booted iOS Simulators; simulator builds and build kind icons), [1.3.0](docs/release-notes/1.3.0.md) (renamed to Trident; app sidebar with fixed ⌘ numbers; per-app last batch; build checked before retry; Traditional Chinese; in-app updates and Homebrew), [1.2.0](docs/release-notes/1.2.0.md) and [1.1.0](docs/release-notes/1.1.0.md) (as AppDeployX), [changelog](CHANGELOG.md), [all downloads](https://github.com/g761007/trident-ios/releases)
 
 ## FAQ
 
