@@ -128,7 +128,7 @@ Trident 1.3 是 AppDeployX 的下一版，換了名稱和 bundle id。AppDeployX
 - [Advanced settings](docs/advanced-settings.md)：ios-deploy、指定安裝工具、同時安裝數量
 - [Upgrading from AppDeployX 1.2](docs/upgrading-from-appdeployx.md)
 - [Building from source](docs/building.md)：建置、測試、發版腳本、專案結構
-- 版本說明：[1.4.0](docs/release-notes/1.4.0.md)、[1.3.0](docs/release-notes/1.3.0.md)、[1.2.0](docs/release-notes/1.2.0.md)、[1.1.0](docs/release-notes/1.1.0.md)（1.2.0 和 1.1.0 當時叫 AppDeployX），[CHANGELOG](CHANGELOG.md)（英文），[所有下載](https://github.com/g761007/trident-ios/releases)
+- 版本說明：[1.4.1](docs/release-notes/1.4.1.md)、[1.4.0](docs/release-notes/1.4.0.md)、[1.3.0](docs/release-notes/1.3.0.md)、[1.2.0](docs/release-notes/1.2.0.md)、[1.1.0](docs/release-notes/1.1.0.md)（1.2.0 和 1.1.0 當時叫 AppDeployX），[CHANGELOG](CHANGELOG.md)（英文），[所有下載](https://github.com/g761007/trident-ios/releases)
 
 ## 常見問題
 

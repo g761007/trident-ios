@@ -8,6 +8,19 @@ GitHub release dates. The full notes for each version are in
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-22
+
+Build 6. [Release notes](docs/release-notes/1.4.1.md).
+
+### Changed
+
+- New log lines wait while the mouse is held down to select text, and the log does not follow new lines while selected text is on screen.
+
+### Fixed
+
+- New log lines no longer freeze the window during an install. Known issue: it can still stutter briefly when an install starts or ends on each device.
+- The log stays in place when it is scrolled up; it follows new lines again once it is back at the end.
+
 ## [1.4.0] - 2026-12-18
 
 Build 5. [Release notes](docs/release-notes/1.4.0.md).
@@ -112,7 +125,8 @@ Released as AppDeployX 1.1.0, build 2. [Release notes](docs/release-notes/1.1.0.
 AppDeployX 1.0 has no tag, GitHub release or release notes. The app's first commit
 (2025-11-19) has version 1.0 (build 1) and installs `.app` bundles with `ios-deploy` over USB.
 
-[Unreleased]: https://github.com/g761007/trident-ios/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/g761007/trident-ios/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/g761007/trident-ios/releases/tag/v1.4.1
 [1.4.0]: https://github.com/g761007/trident-ios/releases/tag/v1.4.0
 [1.3.0]: https://github.com/g761007/trident-ios/releases/tag/v1.3.0
 [1.2.0]: https://github.com/g761007/trident-ios/releases/tag/v1.2.0
