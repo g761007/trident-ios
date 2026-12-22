@@ -119,7 +119,7 @@ struct DetailView: View {
                 FirstRunView()
                 Spacer(minLength: 0)
             }
-            if state.isLogShown { LogDrawer() }
+            if state.isLogShown { LogDrawer(log: state.logStore) }
             TargetBarView()
         }
         .padding(.horizontal, 16)

@@ -9,7 +9,28 @@ import SwiftUI
 import Combine
 import AppKit
 
-/// The one observable object: stored state, persistence, devices and the log.
+/// The log lines, apart from AppState so that a new line redraws the log and not the whole page.
+final class LogStore: ObservableObject {
+    @Published private(set) var lines: [LogLine] = []
+    /// The number of the first line. A line keeps its number for good, so a view can tell which
+    /// lines are gone and which are new; cleared lines count as gone.
+    private(set) var firstNumber = 0
+    // Maximum number of log lines kept
+    private let maxLogLines = 2000
+
+    func append(_ new: [LogLine]) {
+        firstNumber += max(0, lines.count + new.count - maxLogLines)
+        // Keep only the last maxLogLines lines to prevent unlimited growth
+        lines = LogLine.appending(new, to: lines, limit: maxLogLines)
+    }
+
+    func replace(with new: [LogLine]) {
+        firstNumber += lines.count
+        lines = new
+    }
+}
+
+/// The app's observable object: stored state, persistence, devices and the log (see `LogStore`).
 /// Behaviour lives in the extensions (+Apps, +Batch, +Groups, +Builds, +Status).
 class AppState: ObservableObject {
     /// Persistent settings: UserDefaults.standard in the app, a throwaway suite in tests.
@@ -122,10 +143,10 @@ class AppState: ObservableObject {
 
     // MARK: Log
 
-    @Published private(set) var logLines: [LogLine] = []
+    let logStore = LogStore()
     /// Show only this device's log lines; nil shows everything.
     @Published var logFilterDeviceID: String?
-    var visibleLogText: String { LogLine.render(logLines, deviceID: logFilterDeviceID) }
+    var visibleLogText: String { LogLine.render(logStore.lines, deviceID: logFilterDeviceID) }
     /// A device the table should scroll to (clicked in the sidebar).
     @Published var scrollTargetDeviceID: String?
     /// Asks the sidebar to take keyboard focus (⌘K).
@@ -148,8 +169,6 @@ class AppState: ObservableObject {
     private let logQueue = DispatchQueue(label: "Trident.logQueue")
     private var pendingLog: [LogLine] = []
     private var isFlushScheduled: Bool = false
-    // Maximum number of log lines kept
-    private let maxLogLines = 2000
 
     let devicectl = DevicectlBackend()
     let iosDeploy = IOSDeployBackend()
@@ -283,8 +302,7 @@ class AppState: ObservableObject {
             guard !chunk.isEmpty else { return }
 
             DispatchQueue.main.async {
-                // Keep only the last maxLogLines lines to prevent unlimited growth
-                self.logLines = LogLine.appending(chunk, to: self.logLines, limit: self.maxLogLines)
+                self.logStore.append(chunk)
             }
         }
     }
@@ -301,13 +319,13 @@ class AppState: ObservableObject {
             self.isFlushScheduled = false
         }
         DispatchQueue.main.async {
-            self.logLines = []
+            self.logStore.replace(with: [])
         }
     }
 
     /// Log lines shown directly (UI fixtures).
     func setLogLines(_ lines: [LogLine]) {
-        logLines = lines
+        logStore.replace(with: lines)
     }
 
     // MARK: - Refresh Devices
