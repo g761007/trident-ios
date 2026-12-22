@@ -44,6 +44,7 @@ struct LogDrawer: View {
                         Text("No logs yet")
                             .font(.system(.footnote, design: .monospaced))
                             .padding(.horizontal, 10)
+                            .allowsHitTesting(false)
                     }
                 }
         }

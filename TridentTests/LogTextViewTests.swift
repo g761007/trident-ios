@@ -71,43 +71,55 @@ struct LogTextViewTests {
         #expect(changes == 0)
     }
 
-    /// Milliseconds for the drawer to take and show one more line: the best of a few, because
-    /// other work on the Mac only ever adds time.
-    private func appendCost(lineCount: Int) throws -> Double {
-        let settings = SettingsStore.temporary()
-        defer { settings.removeAll() }
-        let state = AppState(settings: settings, loadSettings: false)
-        state.setLogLines(lines(0..<lineCount))
-        let host = NSHostingView(rootView: LogDrawer(log: state.logStore).environmentObject(state).frame(width: 732))
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 732, height: 128), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = host
-        defer { window.close() }
-        host.layoutSubtreeIfNeeded()
-        func find(_ view: NSView) -> LogScrollView? { (view as? LogScrollView) ?? view.subviews.lazy.compactMap(find).first }
-        let text = try #require(find(host)?.documentView as? NSTextView)
-        let costs = (0..<12).map { i in
-            let last = "last line \(i)"
-            let start = CACurrentMediaTime()
-            state.logStore.append([LogLine(deviceID: nil, text: last)])
-            while !(text.string as NSString).hasSuffix(last), CACurrentMediaTime() - start < 5 {
+    /// The log drawer with a filled log, in a window that is never shown.
+    @MainActor private final class Drawer {
+        private let settings = SettingsStore.temporary()
+        private let state: AppState
+        private let host: NSView
+        private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 732, height: 128), styleMask: [.borderless], backing: .buffered, defer: false)
+        private let text: NSTextView
+
+        init(_ lines: [LogLine]) throws {
+            state = AppState(settings: settings, loadSettings: false)
+            state.setLogLines(lines)
+            host = NSHostingView(rootView: LogDrawer(log: state.logStore).environmentObject(state).frame(width: 732))
+            window.isReleasedWhenClosed = false
+            window.contentView = host
+            host.layoutSubtreeIfNeeded()
+            func find(_ view: NSView) -> LogScrollView? { (view as? LogScrollView) ?? view.subviews.lazy.compactMap(find).first }
+            text = try #require(find(host)?.documentView as? NSTextView)
+        }
+
+        /// Milliseconds the main thread works to take and show one more line. CPU time: waiting
+        /// for other work on the Mac does not count.
+        func appendCost(_ line: String) -> Double {
+            let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID), giveUp = Date().addingTimeInterval(5)
+            state.logStore.append([LogLine(deviceID: nil, text: line)])
+            while !(text.string as NSString).hasSuffix(line), Date() < giveUp {
                 RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.001))
             }
             host.layoutSubtreeIfNeeded()
             host.displayIfNeeded()
-            return (CACurrentMediaTime() - start) * 1000
+            return Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start) / 1_000_000
         }
-        return try #require(costs.min())
+
+        func close() {
+            window.close()
+            settings.removeAll()
+        }
     }
 
     @Test func aLongLogTakesOneMoreLineAboutAsFastAsAShortOne() throws {
-        _ = try appendCost(lineCount: 100)      // warm up
-        let short = try appendCost(lineCount: 100)
-        let long = try appendCost(lineCount: 1_900)
-        let full = try appendCost(lineCount: 2_000)     // the oldest line goes each time
-        print("Log append, ms: 100 lines \(short), 1,900 lines \(long), 2,000 lines \(full)")
-        #expect(long <= short * 4)
-        #expect(full <= short * 4)
+        let drawers = try [100, 1_900, 2_000].map { try Drawer(lines(0..<$0)) }     // at 2,000 the oldest line goes each time
+        defer { drawers.forEach { $0.close() } }
+        // In turns, so that a slower moment of the Mac hits all of them, and the best of a few.
+        var best = [Double](repeating: .infinity, count: drawers.count)
+        for i in 0..<12 {
+            for (n, drawer) in drawers.enumerated() { best[n] = min(best[n], drawer.appendCost("last line \(i)")) }
+        }
+        print("Log append, ms of CPU: 100 lines \(best[0]), 1,900 lines \(best[1]), 2,000 lines \(best[2])")
+        #expect(best[1] <= best[0] * 4)
+        #expect(best[2] <= best[0] * 4)
     }
 
     // MARK: - Position
@@ -195,6 +207,33 @@ struct LogTextViewTests {
         #expect(abs(log.y - log.endY) < 1)
     }
 
+    /// A change of the text would move the selection that the user is dragging.
+    @Test func newLinesWaitUntilTheMouseIsReleased() throws {
+        let log = Log(lines(0..<300))
+        func event(_ type: NSEvent.EventType) throws -> NSEvent {
+            try #require(NSEvent.mouseEvent(with: type, location: NSPoint(x: 100, y: 60), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                            windowNumber: log.window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+        }
+        let before = log.text.string
+        nonisolated(unsafe) let up = try event(.leftMouseUp)
+        var whileHeld: String?
+        let timer = Timer(timeInterval: 0.05, repeats: true) { [self] _ in
+            MainActor.assumeIsolated {
+                if whileHeld == nil {
+                    log.append(lines(300..<303))
+                    whileHeld = log.text.string
+                }
+                NSApp.postEvent(up, atStart: false)     // each time, so that the test can't hang
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        log.text.mouseDown(with: try event(.leftMouseDown))     // returns when the button is up
+        timer.invalidate()
+        #expect(whileHeld == before)
+        #expect(log.text.string == LogLine.render(log.store.lines, deviceID: nil))
+        #expect(log.range(302).location != NSNotFound)
+    }
+
     // MARK: - Content
 
     @Test func theTextIsTheLogThroughTrimmingFilterAndClear() {
@@ -225,6 +264,18 @@ struct LogTextViewTests {
         log.store.replace(with: [])
         log.show()
         #expect(log.text.string.isEmpty)
+    }
+
+    /// Only checks how it ends up. On macOS 27.0 AppKit shrinks an emptied text view by itself, so
+    /// this also passes without the layout that `LogScrollView` does after changing the filter.
+    @Test func aDeviceWithoutLinesShowsAnEmptyLogAtTheTop() {
+        let log = Log(lines(0..<500, device: "A"))
+        #expect(log.y > 1_000)
+        log.deviceID = "B"
+        log.show()
+        #expect(log.text.string.isEmpty)
+        #expect(log.text.frame.height <= log.view.contentSize.height)
+        #expect(log.y == 0)
     }
 
     @Test func theTextIsReadOnlySelectableAndLeavesDroppedAppsToTheWindow() {

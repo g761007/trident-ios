@@ -81,7 +81,8 @@ final class LogScrollView: NSScrollView {
         // Without a width there is nothing to lay out yet; while the user selects with the
         // mouse, a change would move the selection. Both call this again when they are over.
         guard contentSize.width > 0, !textView.isTrackingMouse, let storage = textView.textStorage else { return }
-        if deviceID != shownDeviceID {
+        let didReset = deviceID != shownDeviceID
+        if didReset {
             storage.setAttributedString(NSAttributedString())
             shown = []
             nextNumber = firstNumber
@@ -92,7 +93,7 @@ final class LogScrollView: NSScrollView {
         let newLines = zip(start..., lines.dropFirst(start - firstNumber))
             .filter { deviceID == nil || $0.1.deviceID == deviceID }
         nextNumber = firstNumber + lines.count
-        guard !oldLines.isEmpty || !newLines.isEmpty else { return }
+        guard didReset || !oldLines.isEmpty || !newLines.isEmpty else { return }
 
         let follows = oldLines.count == shown.count || (isAtEnd && !isSelectionVisible)
         var y = contentView.bounds.minY
@@ -139,7 +140,9 @@ final class LogScrollView: NSScrollView {
     /// The height of the lines in the first `length` characters.
     private func height(ofFirst length: Int) -> CGFloat {
         guard let layout = textView.layoutManager, length < (textView.string as NSString).length else { return 0 }
-        return layout.lineFragmentRect(forGlyphAt: layout.glyphIndexForCharacter(at: length), effectiveRange: nil).minY
+        let glyph = layout.glyphIndexForCharacter(at: length)
+        guard glyph < layout.numberOfGlyphs else { return 0 }
+        return layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).minY
     }
 
     /// Lays out all lines, also those out of view: their heights would be estimates otherwise and
