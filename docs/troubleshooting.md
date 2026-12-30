@@ -17,7 +17,7 @@ When an install fails, the row says what went wrong and what to do; the full too
 | *Xcode's command line tools were not found* | Install Xcode (provides devicectl), or run `brew install ios-deploy`. |
 | *Can't find a build of &lt;app&gt;* | The build was cleaned or built to another folder: build again, or choose the `.app` or `.ipa` (⌘O). |
 | *This build is signed for the App Store or TestFlight* (orange tag, before installing) | Such a build can't be installed directly. Export it again for Release Testing (Ad Hoc) or Debugging (Development). |
-| *Couldn't open &lt;file&gt;.ipa* | The reason follows in the same line. For *damaged*, *not signed* or *no provisioning profile*, export the `.ipa` again. *Not opened for safety* means the file would write or point outside its own folder, or is absurdly large: don't use it unless you know where it comes from. See [Installing an .ipa](usage.md#installing-an-ipa). |
+| *Couldn't open &lt;file&gt;.ipa* | The reason follows in the same line. For *damaged*, *not signed* or *no provisioning profile*, export the `.ipa` again. For *a simulator build*, drop the `.app` of that build instead. *Not opened for safety* means the file would write or point outside its own folder, or is absurdly large: don't use it unless you know where it comes from. See [Installing an .ipa](usage.md#installing-an-ipa). |
 
 If a message isn't recognized, Trident shows the tool's own message; press **Copy** in the log to share the full output.
 

@@ -11,12 +11,13 @@ GitHub release dates. The full notes for each version are in
 ### Added
 
 - Xcode archives are listed with the other builds of an app, marked *Archive* with their date. The location set in Xcode is used, and a new archive shows up by itself. Archives have their own limit of three per app, so they and DerivedData builds never push each other out.
-- Install an `.ipa`: drop it on the window or choose it with ⌘O. It is unpacked into a temporary folder of Trident's own and checked first; files that would land outside that folder, links that point outside the app, damaged files and absurd sizes are refused.
+- Install an `.ipa`: drop it on the window or choose it with ⌘O. It is unpacked into a temporary folder of Trident's own and checked first; files that would land outside that folder, links that point outside the app, damaged files and absurd sizes are refused. Only `.ipa` files for devices are taken; for a simulator, drop the `.app`.
 - A build signed for the App Store or TestFlight is stopped before installing, with the kind of export to use instead.
 
 ### Changed
 
 - **Choose .app…** is now **Choose .app or .ipa…**.
+- An app whose bundle identifier holds anything but letters, digits, hyphens and periods, or starts with a hyphen, is no longer listed or opened. App names are shown without control characters and cut at 100 characters.
 
 ## [1.4.1] - 2026-12-22
 
