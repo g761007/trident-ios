@@ -17,7 +17,7 @@ GitHub release dates. The full notes for each version are in
 ### Changed
 
 - **Choose .app…** is now **Choose .app or .ipa…**.
-- An app whose bundle identifier holds anything but letters, digits, hyphens and periods, or starts with a hyphen, is no longer listed or opened. App names are shown without control characters and cut at 100 characters.
+- An app whose bundle identifier holds spaces, Chinese or other non-English letters, or symbols other than hyphens, underscores and periods, or starts with a hyphen, could usually be installed on a simulator before. It is now stopped, and Trident says why. App names (also when they come from the name of a folder) are shown without control characters and cut at 100 characters.
 
 ## [1.4.1] - 2026-12-22
 
