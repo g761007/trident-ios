@@ -208,24 +208,19 @@ struct AppStateIPATests {
         state.endUnpacking()
     }
 
-    /// Unpacking is done, but the main thread has not seen the result yet when the user goes on.
-    /// Stopping the task is too late then; only the check of the request's number is left.
+    /// Stopping the task can come too late, when the result is already on its way. Then only the
+    /// number of the request is left, so here the task is not stopped at all.
     @Test(arguments: [true, false])
     func aResultThatArrivesAfterCancelOrAnotherChoiceIsThrownAway(cancel: Bool) async throws {
-        let size = 30 << 20
-        let slow = try ipa(extra: [ZipBuilder.Entry(name: "Payload/Lumen.app/big", data: Data(repeating: 3, count: size))])
+        let slow = try ipa(extra: [ZipBuilder.Entry(name: "Payload/Lumen.app/big", data: Data(repeating: 3, count: 30 << 20))])
         let quick = try ipa("Quill", id: "com.example.quill")
         state.selectApp(slow, source: "test")
-        let staging = try await waitForStaging()
-        // Hold the main thread until the work is done in the background.
-        let file = staging.appendingPathComponent("Payload/Lumen.app/big").path
-        for _ in 0..<1_000 where (try? fm.attributesOfItem(atPath: file)[.size] as? Int) != size { usleep(20_000) }
-        usleep(700_000)
-        #expect(state.isUnpacking)
+        let staging = try await waitForStaging(), task = try #require(state.unpackTask)
+        state.unpackTask = nil
         if cancel { state.cancelUnpackingByUser() } else { state.selectApp(quick, source: "test") }
+        await task.value
         try await wait { !state.isUnpacking }
-        try await Task.sleep(for: .milliseconds(500))
-        #expect(state.roster.entry("com.example.lumen") == nil)
+        #expect(!task.isCancelled && state.roster.entry("com.example.lumen") == nil)
         #expect(state.currentBundleID == (cancel ? nil : "com.example.quill") && state.ipaStatus == nil)
         #expect(!fm.fileExists(atPath: staging.path))
         state.endUnpacking()
