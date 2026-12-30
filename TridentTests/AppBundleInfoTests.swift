@@ -61,6 +61,40 @@ struct AppBundleInfoTests {
         #expect(info.version == "1.0" && info.build?.count == 100)
     }
 
+    /// Info.plist may be up to 4 MB, and it is read on the main thread too. The time is this
+    /// thread's own work, so that a busy Mac does not make it fail.
+    func secondsToRead(name: String) throws -> (name: String?, seconds: Double) {
+        let app = try makeApp(["CFBundleIdentifier": "x", "CFBundleDisplayName": name])
+        defer { try? FileManager.default.removeItem(at: app.deletingLastPathComponent()) }
+        let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        let info = try AppBundleInfo.read(appURL: app)
+        return (info.displayName, Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start) / 1e9)
+    }
+
+    @Test func aNameOfMegabytesIsReadQuickly() throws {
+        let read = try secondsToRead(name: String(repeating: "a", count: SmallFile.limit - 4_096))
+        #expect(read.name == String(repeating: "a", count: 100))
+        #expect(read.seconds < 0.25)
+    }
+
+    @Test func aNameOfMegabytesOfLineBreaksIsReadQuickly() throws {
+        let read = try secondsToRead(name: String(repeating: "\n", count: SmallFile.limit - 4_096))
+        #expect(read.name == nil)
+        #expect(read.seconds < 0.25)
+    }
+
+    /// Characters that take no space or show nothing are no name; inside a name they stay.
+    @Test func aNameThatCannotBeSeenIsNotUsed() throws {
+        func name(_ text: String) throws -> String {
+            let app = try makeApp(["CFBundleIdentifier": "com.example.lumen", "CFBundleDisplayName": text])
+            let nameless = app.deletingLastPathComponent().appendingPathComponent("\u{200B}.app")
+            try FileManager.default.moveItem(at: app, to: nameless)
+            return AppBundleInfo.name(of: try AppBundleInfo.read(appURL: nameless), at: nameless)
+        }
+        for text in ["\u{200B}", "\u{3164}", " \u{2060}\u{200B} "] { #expect(try name(text) == "com.example.lumen") }
+        for text in ["👨‍👩‍👧", "❤️", "می‌خواهم", "한글", "Lu\u{200B}men"] { #expect(try name(text) == text) }
+    }
+
     /// Without a name in Info.plist the folder's name is used, and that can hold anything too.
     @Test func aFolderNameIsCleanedLikeAName() throws {
         func build(_ folder: String) throws -> BuildCandidate {

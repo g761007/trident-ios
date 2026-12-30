@@ -57,7 +57,7 @@ struct AppHeaderView: View {
     /// "Last: 1.0 (7) · Debug · 2 wk ago · path no longer exists".
     private var meta: String {
         guard let info = state.appInfo else {
-            if case .badBundleID = state.buildState { return AppBundleInfo.visible(entry.id) }
+            if case .badBundleID = state.buildState { return AppBundleInfo.cleaned(entry.id) ?? "" }
             if let last = entry.lastSeen { return UIText.lastSeenMeta(last) }
             return entry.id
         }

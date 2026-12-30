@@ -122,10 +122,12 @@ nonisolated struct AppBundleInfo: Equatable, Sendable {
     }
 
     /// A name or version for display and for the settings: `visible` and at most 100 Unicode
-    /// scalars; nil when nothing can be seen of it.
+    /// scalars; nil when nothing can be seen of it. Only the start is looked at: an Info.plist can
+    /// hold megabytes of text, and this runs on the main thread too.
     static func cleaned(_ text: String) -> String? {
-        let result = String(String.UnicodeScalarView(visible(text).unicodeScalars.prefix(100)))
-        return result.allSatisfy(\.isWhitespace) ? nil : result
+        let start = String(String.UnicodeScalarView(text.unicodeScalars.prefix(1_000)))
+        let result = visible(start).unicodeScalars.prefix(100)
+        return result.allSatisfy { $0.properties.isWhitespace || $0.properties.isDefaultIgnorableCodePoint } ? nil : String(String.UnicodeScalarView(result))
     }
 
     /// Text for display without control characters, line breaks and marks that change the direction
