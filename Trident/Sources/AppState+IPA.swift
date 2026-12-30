@@ -44,7 +44,7 @@ extension AppState {
 
     /// The .ipa the user chose for the current app, while the file exists. The page may show
     /// another build: one that took its place while the file was gone.
-    private var currentIPA: URL? {
+    var currentIPA: URL? {
         guard let path = currentEntry?.preferredPath, URL(fileURLWithPath: path).isIPA,
               FileManager.default.fileExists(atPath: path) else { return nil }
         return URL(fileURLWithPath: path)
@@ -58,7 +58,7 @@ extension AppState {
     ///   the user just chose.
     func openIPA(_ url: URL, source: String, expecting bundleID: String? = nil) {
         cancelUnpacking()
-        let name = url.lastPathComponent
+        let name = AppBundleInfo.visible(url.lastPathComponent)
         guard let stamp = IPAStamp(url) else {
             openFailed(IPAError.unreadable, name: name, stamp: nil)
             return
@@ -81,7 +81,6 @@ extension AppState {
             }
         }
         unpackTask = Task {
-            var read: IPAStamp?     // the version of the file that was unpacked or refused
             do {
                 let result = try await Self.unpack(url, store: store, report: report)
                 guard unpackID == id else {
@@ -89,23 +88,28 @@ extension AppState {
                     return
                 }
                 unpackID = nil
-                read = result.stamp
-                let folder = try store.keep(result.staging, key: result.stamp.key)
-                let app = folder.appendingPathComponent("Payload/\(result.app.lastPathComponent)")
-                ipaStatus = nil
-                show(UnpackedIPA(ipaURL: url, stamp: result.stamp, appURL: app), info: try AppBundleInfo.read(appURL: app),
-                     source: source, expecting: bundleID)
+                do {
+                    let folder = try store.keep(result.staging, key: result.stamp.key)
+                    let app = folder.appendingPathComponent("Payload/\(result.app.lastPathComponent)")
+                    let info = try AppBundleInfo.read(appURL: app)
+                    ipaStatus = nil
+                    show(UnpackedIPA(ipaURL: url, stamp: result.stamp, appURL: app), info: info, source: source, expecting: bundleID)
+                } catch {
+                    store.discard(result.staging)
+                    throw Refusal(reason: error, stamp: result.stamp)
+                }
             } catch {
                 guard unpackID == id || unpackID == nil && !Task.isCancelled else { return }
                 unpackID = nil
                 let refusal = error as? Refusal
                 // Without a stamp (the file was still changing) it may be tried again by itself.
-                openFailed(refusal?.reason ?? error, name: name, stamp: refusal?.stamp ?? read)
+                openFailed(refusal?.reason ?? error, name: name, stamp: refusal?.stamp)
             }
         }
     }
 
-    /// What is wrong with one version of an .ipa.
+    /// Why one version of an .ipa was not opened: something is wrong with it, or it could not be
+    /// written to disk.
     private struct Refusal: Error {
         var reason: Error
         var stamp: IPAStamp
@@ -122,10 +126,12 @@ extension AppState {
                 stamp = IPAStamp(url)
             }
             guard let stamp else { throw IPAError.unreadable }
-            let staging = try store.makeStaging()
+            var staging: URL?
             do {
+                let folder = try store.makeStaging()
+                staging = folder
                 var reported = Date.distantPast
-                let app = try IPAUnpacker.unpack(url, into: staging, now: Date().addingTimeInterval(-BuildScanner.settleTime)) { fraction in
+                let app = try IPAUnpacker.unpack(url, into: folder, now: Date().addingTimeInterval(-BuildScanner.settleTime)) { fraction in
                     // Ten times a second is enough for the bar; each report redraws the page.
                     guard Date().timeIntervalSince(reported) >= 0.1 else { return }
                     reported = Date()
@@ -133,9 +139,9 @@ extension AppState {
                 }
                 guard IPAStamp(url) == stamp else { throw IPAError.changedWhileReading }
                 try Task.checkCancellation()
-                return (staging, app, stamp)
+                return (folder, app, stamp)
             } catch {
-                store.discard(staging)
+                if let staging { store.discard(staging) }
                 try Task.checkCancellation()
                 // Half of the old file and half of a new one look damaged; the new one may be fine.
                 guard IPAStamp(url) == stamp else { throw IPAError.changedWhileReading }
@@ -147,9 +153,9 @@ extension AppState {
 
     /// Shows the unpacked app like a chosen .app; the list remembers the .ipa.
     private func show(_ unpacked: UnpackedIPA, info: AppBundleInfo, source: String, expecting bundleID: String?) {
-        let name = info.displayName ?? unpacked.appURL.deletingPathExtension().lastPathComponent
+        let name = AppBundleInfo.name(of: info, at: unpacked.appURL)
         if let bundleID, bundleID != info.bundleIdentifier {
-            openFailed(IPAError.otherApp(name), name: unpacked.ipaURL.lastPathComponent, stamp: unpacked.stamp)
+            openFailed(IPAError.otherApp(name), name: AppBundleInfo.visible(unpacked.ipaURL.lastPathComponent), stamp: unpacked.stamp)
             releaseUnpackedApps()
             return
         }

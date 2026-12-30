@@ -76,7 +76,7 @@ nonisolated enum ArchiveScanner {
                 continue
             }
             result.builds.append(BuildCandidate(appURL: app, info: info, buildDate: signed, configuration: configurationName,
-                                                projectName: archive.deletingPathExtension().lastPathComponent))
+                                                projectName: AppBundleInfo.cleaned(archive.deletingPathExtension().lastPathComponent) ?? info.bundleIdentifier))
         }
     }
 }

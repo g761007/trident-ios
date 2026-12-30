@@ -35,7 +35,7 @@ nonisolated enum SettingsMigration {
         var seenPaths = Set<String>()
         for path in ([lastAppPath].compactMap { $0 } + recentPaths) where seenPaths.insert(path).inserted {
             guard let info = readInfo(path), result.roster.entry(info.bundleIdentifier) == nil else { continue }
-            let name = info.displayName ?? URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
+            let name = AppBundleInfo.name(of: info, at: URL(fileURLWithPath: path))
             result.roster.add(bundleID: info.bundleIdentifier, displayName: name, path: path, now: now)
         }
         let known = Set(lastTargets.keys).union(groups.flatMap(\.bundleIDs))

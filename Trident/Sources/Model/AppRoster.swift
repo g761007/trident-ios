@@ -33,7 +33,7 @@ nonisolated struct LastSeenBuild: Codable, Equatable, Sendable {
         if UnpackStore.isUnpacked(appURL: appURL) { return ".ipa" }
         let folder = appURL.deletingLastPathComponent().lastPathComponent
         guard let platform = BuildPlatform.from(folderOf: appURL) else { return nil }
-        return String(folder.dropLast(platform.folderSuffix.count))
+        return AppBundleInfo.cleaned(String(folder.dropLast(platform.folderSuffix.count)))
     }
 }
 

@@ -18,9 +18,9 @@ extension AppState {
         set { defaults.set(newValue.sorted(), forKey: "RemovedBundleIDs") }
     }
 
-    /// The current app's name for messages: sidebar name, else Info.plist, else file name.
+    /// The current app's name for messages: sidebar name, else Info.plist, else folder name.
     var currentAppName: String? {
-        currentEntry?.displayName ?? appInfo?.displayName ?? appURL?.deletingPathExtension().lastPathComponent
+        currentEntry?.displayName ?? appInfo?.displayName ?? appURL.map { AppBundleInfo.name(of: appInfo, at: $0) }
     }
 
     /// Opens an .app or .ipa (⌘O, drop, build menu): adds it to the sidebar if needed and shows its page.
@@ -38,14 +38,14 @@ extension AppState {
             info = try AppBundleInfo.read(appURL: url)
         } catch let error as BadBundleID {
             cancelUnpacking()
-            openFailed(IPAError.badBundleID(error.id), name: url.lastPathComponent, stamp: refusedIPA)
+            openFailed(IPAError.badBundleID(error.id), name: AppBundleInfo.visible(url.lastPathComponent), stamp: refusedIPA)
             return
         } catch {
             appendLog("Could not read Info.plist of \(url.path); choose a device or simulator build of an iOS app.")
             return
         }
         cancelUnpacking()       // the last choice wins
-        let name = info.displayName ?? url.deletingPathExtension().lastPathComponent
+        let name = AppBundleInfo.name(of: info, at: url)
         roster.add(bundleID: info.bundleIdentifier, displayName: name, path: url.path, now: Date())
         removedBundleIDs.remove(info.bundleIdentifier)
         if currentBundleID == info.bundleIdentifier {

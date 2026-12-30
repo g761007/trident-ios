@@ -42,7 +42,7 @@ struct AppBundleInfoTests {
         #expect(throws: BadBundleID.self) { try AppBundleInfo.read(appURL: app) }
     }
 
-    @Test(arguments: ["com.example.Demo-2", "x", "9.a-b."])
+    @Test(arguments: ["com.example.Demo-2", "x", "9.a-b.", "com.example.my_app", "_x"])
     func ordinaryIdentifiersAreKeptAsTheyAre(id: String) throws {
         #expect(try AppBundleInfo.read(appURL: makeApp(["CFBundleIdentifier": id])).bundleIdentifier == id)
     }
@@ -59,6 +59,41 @@ struct AppBundleInfoTests {
         #expect(try name("\u{202E}\n") == nil)
         let info = try AppBundleInfo.read(appURL: makeApp(["CFBundleIdentifier": "x", "CFBundleShortVersionString": "1.\n0", "CFBundleVersion": String(repeating: "7", count: 5_000)]))
         #expect(info.version == "1.0" && info.build?.count == 100)
+    }
+
+    /// Without a name in Info.plist the folder's name is used, and that can hold anything too.
+    @Test func aFolderNameIsCleanedLikeAName() throws {
+        func build(_ folder: String) throws -> BuildCandidate {
+            let app = try makeTestFolder("AppBundleInfoTests").appendingPathComponent(folder + ".app")
+            try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
+            try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "com.example.lumen"], format: .xml, options: 0)
+                .write(to: app.appendingPathComponent("Info.plist"))
+            return BuildCandidate(appURL: app, info: try AppBundleInfo.read(appURL: app), buildDate: Date(), configuration: "Debug", projectName: "")
+        }
+        #expect(try build("Orbit Notes").name == "Orbit Notes")
+        let odd = try build("Lu\u{202E}m\nen")
+        #expect(odd.name == "Lumen" && odd.appURL.lastPathComponent == "Lu\u{202E}m\nen.app")     // the path stays
+        // Nothing is left to show.
+        #expect(try build("\u{202E}\n").name == "com.example.lumen" && build(" ").name == "com.example.lumen")
+        // The summary, the notification and the reasons on the rows.
+        let run = BatchRun(appURL: odd.appURL, app: odd.info, startedAt: Date(), jobs: [])
+        #expect(run.summaryText(now: Date()).hasPrefix("Trident: Lumen\n") && run.notificationText().title.hasPrefix("Lumen:"))
+        let simulator = Device(id: "S", name: "Test Sim", osVersion: "27.0", connection: .simulator, backend: .simctl)
+        var info = odd.info
+        info.platform = .device
+        let plan = BatchPlanner.plan(checked: ["S"], devices: [simulator], appURL: odd.appURL, app: info, isBusy: false)
+        #expect(plan.disabledReason == InstallGate.platformBlockReason(simulator, build: .device, appName: "Lumen", neededBuildExists: false))
+        #expect(LastSeenBuild.configuration(of: URL(fileURLWithPath: "/dd/De\u{202E}bug\n-iphoneos/Lumen.app")) == "Debug")
+    }
+
+    @Test func theMinimumOSIsCleanedAndShortened() throws {
+        func minimum(_ text: String) throws -> String? {
+            try AppBundleInfo.read(appURL: makeApp(["CFBundleIdentifier": "x", "MinimumOSVersion": text])).minimumOSVersion
+        }
+        let huge = try minimum("99.0" + String(repeating: " ", count: 100) + String(repeating: "x", count: 3 << 20))
+        #expect(huge?.count == 100 && Preflight.compareVersions("26.0", huge ?? "") == .orderedAscending)
+        #expect(try minimum("15.\u{202E}0\n") == "15.0")
+        for version in ["9", "15.0", "17.4.1", "26.0", "100.12.3"] { #expect(try minimum(version) == version) }
     }
 
     @Test func aHugeInfoPlistIsNotRead() throws {

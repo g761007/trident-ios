@@ -308,6 +308,171 @@ struct AppStateIPATests {
         #expect(failure == IPAError.badBundleID("-lumen").message && state.roster.entries.isEmpty)
     }
 
+    /// A signed .app on disk, finished a minute ago.
+    @discardableResult
+    func app(id: String, build: String = "318") throws -> URL {
+        let app = folder.appendingPathComponent("Lumen.app"), resources = app.appendingPathComponent("_CodeSignature/CodeResources")
+        try fm.createDirectory(at: resources.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FakeIPA.plist(id: id, build: build).write(to: app.appendingPathComponent("Info.plist"))
+        try Data().write(to: resources)
+        for url in [resources, app] { try fm.setAttributes([.modificationDate: Date().addingTimeInterval(-60)], ofItemAtPath: url.path) }
+        return app
+    }
+    var log: String { state.logStore.lines.map(\.text).joined(separator: "\n") }
+
+    /// Up to 1.4.1 any identifier was taken, so the list can hold these apps.
+    @Test func anAppOfTheListWithAnUnderscoreCanStillBeInstalled() throws {
+        let id = "com.example.my_app"
+        state.roster.add(bundleID: id, displayName: "Lumen", path: try app(id: id).path, now: Date())
+        state.devices = [Device(id: "B", name: "Test B", osVersion: "26")]
+        state.switchApp(to: id)
+        state.toggleChecked("B")
+        #expect(state.installBlockedReason == nil && state.plan.queuedCount == 1)
+        #expect(state.rereadBuild() == .ready(try #require(state.currentBuild)))
+    }
+
+    @Test func aRefusedIdentifierIsExplainedOnThePageAndWhenInstalling() async throws {
+        let id = "com.example.my app", reason = IPAError.badBundleID(id).message
+        state.roster.add(bundleID: id, displayName: "Lumen", path: try app(id: id).path, now: Date())
+        state.devices = [Device(id: "B", name: "Test B", osVersion: "26")]
+        state.switchApp(to: id)
+        state.toggleChecked("B")
+        #expect(state.installBlockedReason == reason)
+        state.buildsChanged()
+        #expect(state.installBlockedReason == reason)
+        state.installBatch()
+        try await wait("logged") { log.contains(reason) }
+        #expect(state.batch == nil && !log.contains("still being written"))
+    }
+
+    /// The build on the page was fine; the next one has an identifier that is refused.
+    @Test(arguments: ["install", "retry", "rescan"])
+    func aBuildThatGetsARefusedIdentifierIsExplained(action: String) async throws {
+        let id = "com.example.lumen", bad = "com.example.lumen/x", reason = IPAError.badBundleID(bad).message
+        state.selectApp(try app(id: id), source: "test")
+        let device = Device(id: "B", name: "Test B", osVersion: "26")
+        state.devices = [device]
+        state.toggleChecked("B")
+        let failed = BatchRun(appURL: try #require(state.appURL), app: state.appInfo, startedAt: Date(), jobs: [
+            DeviceJob(device: device, state: .active(.failed(ErrorTranslator.make(.deviceLocked, device: device, raw: ""), at: Date())))])
+        state.batchBundleID = id
+        state.batch = failed
+        #expect(state.installBlockedReason == nil && state.retryPlan == .sameBuild)
+        try app(id: bad, build: "319")
+        switch action {
+        case "install": state.installBatch()
+        case "retry": state.retry(["B"])
+        default: state.buildsChanged()
+        }
+        #expect(state.installBlockedReason == reason && state.batch == failed)
+        if action != "rescan" {
+            try await wait("logged") { log.contains(reason) }
+            #expect(!log.contains("still being written"))
+        }
+        // Fixed: usable again by itself.
+        try app(id: id, build: "320")
+        state.buildsChanged()
+        #expect(state.installBlockedReason == nil && state.appInfo?.build == "320")
+    }
+
+    // MARK: The copy can't be written
+
+    /// `staging`: no folder to unpack into. Otherwise the unpacked copy can't be moved to its place.
+    private func blockStore(staging: Bool, for ipa: URL) throws -> URL {
+        let blocker: URL
+        if staging {
+            blocker = state.unpackStore.root
+        } else {
+            _ = try state.unpackStore.makeStaging()         // the session's folder is there now
+            let session = try #require(BuildScanner.children(of: state.unpackStore.root).first)
+            blocker = session.appendingPathComponent("ipa-\(try #require(IPAStamp(ipa)).key)")
+        }
+        try Data().write(to: blocker)                       // a file where the folder belongs
+        return blocker
+    }
+
+    @Test(arguments: [true, false])
+    func aCopyThatCannotBeWrittenIsReportedOnce(staging: Bool) async throws {
+        let url = try ipa()
+        let blocker = try blockStore(staging: staging, for: url)
+        state.roster.add(bundleID: "com.example.lumen", displayName: "Lumen", path: url.path, now: Date())
+        state.switchApp(to: "com.example.lumen")
+        try await wait { !state.isUnpacking }
+        #expect(failure != nil && state.appURL == nil)
+        for _ in 0..<5 {
+            state.buildsChanged()
+            #expect(!state.isUnpacking)
+            try await wait { !state.isUnpacking }
+        }
+        if !staging {                                       // the copy itself is not left behind
+            let session = blocker.deletingLastPathComponent()
+            try await wait("deleted") { BuildScanner.children(of: session).filter { $0.lastPathComponent.hasPrefix("staging-") }.count == 1 }
+        }
+        // ⌘R tries again, and so does choosing the file.
+        #expect(state.isInstallAvailable)
+        state.installBatch()
+        #expect(state.isUnpacking && !state.isInstallAvailable)
+        try await wait { !state.isUnpacking }
+        #expect(failure != nil)
+        try fm.removeItem(at: blocker)
+        try await open(url)
+        #expect(state.ipaStatus == nil && state.appInfo?.build == "318" && state.sourceURL == url)
+        state.endUnpacking()
+    }
+
+    /// Another build took the .ipa's place: it can be installed although the .ipa can't be unpacked.
+    @Test(arguments: [true, false])
+    func anotherBuildStaysUsableWhenTheCopyCannotBeWritten(staging: Bool) async throws {
+        let url = try ipa(), debug = try app(id: "com.example.lumen", build: "300")
+        _ = try blockStore(staging: staging, for: url)
+        state.roster.add(bundleID: "com.example.lumen", displayName: "Lumen", path: url.path, now: Date())
+        state.currentBundleID = "com.example.lumen"
+        state.appURL = debug
+        state.buildsChanged()
+        try await wait { !state.isUnpacking }
+        #expect(failure != nil && state.appURL == debug)
+        state.buildsChanged()
+        #expect(!state.isUnpacking && !state.reopenIPAIfNeeded(force: true) && state.appURL == debug)
+        // A new export is tried.
+        _ = try ipa(build: "319", age: 30)
+        state.buildsChanged()
+        #expect(state.isUnpacking)
+        state.endUnpacking()
+    }
+
+    // MARK: Names
+
+    /// An app without a name in its Info.plist, in a folder with an odd name.
+    @Test func aNameFromTheFolderIsCleanedInTheList() async throws {
+        let odd = "Lu\u{202E}m\nen"
+        let plist = try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "com.example.lumen", "CFBundleExecutable": "Lumen",
+                                                                          "CFBundleVersion": "318", "DTPlatformName": "iphoneos"], format: .xml, options: 0)
+        let entries = FakeIPA.app().map { entry in
+            var entry = entry
+            if entry.name.hasSuffix("/Info.plist") { entry.data = plist }
+            entry.name = entry.name.replacingOccurrences(of: "Lumen.app", with: odd + ".app")
+            return entry
+        }
+        let url = try FakeIPA.write(entries, to: folder.appendingPathComponent(odd + ".ipa"))
+        try await open(url)
+        #expect(state.roster.entries.map(\.displayName) == ["Lumen"] && state.sourceURL == url)
+        // The same app as a folder.
+        let app = folder.appendingPathComponent(odd + ".app")
+        try fm.createDirectory(at: app, withIntermediateDirectories: true)
+        try plist.write(to: app.appendingPathComponent("Info.plist"))
+        state.removeApp("com.example.lumen")
+        state.selectApp(app, source: "test")
+        #expect(state.roster.entries.map(\.displayName) == ["Lumen"] && state.appURL?.path == app.path)
+        // Before it is in the list.
+        state.currentBundleID = nil
+        #expect(state.currentAppName == "Lumen")
+        // The strip names the file.
+        try await open(try FakeIPA.write(Data("broken".utf8), to: url))
+        guard case .failed(let name, _) = state.ipaStatus else { Issue.record("expected a failure"); return }
+        #expect(name == "Lumen.ipa")
+        state.endUnpacking()
+    }
+
     @Test func droppedFilesAndTheChooserTakeBothKinds() {
         let urls = ["/a/notes.txt", "/a/Lumen.IPA", "/a/Lumen.app"].map { URL(fileURLWithPath: $0) }
         #expect(AppState.openable(in: urls)?.lastPathComponent == "Lumen.IPA")

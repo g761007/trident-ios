@@ -23,7 +23,7 @@ nonisolated struct BuildCandidate: Identifiable, Equatable, Sendable {
     /// Device or simulator build (Info.plist first, then the folder name).
     var platform: BuildPlatform { info.platform ?? .device }
     var isArchive: Bool { ArchiveScanner.isInArchive(appURL: appURL) }
-    var name: String { info.displayName ?? appURL.deletingPathExtension().lastPathComponent }
+    var name: String { AppBundleInfo.name(of: info, at: appURL) }
 }
 
 /// Finds recent builds without walking all of DerivedData: only
@@ -114,9 +114,9 @@ nonisolated enum BuildScanner {
         }
         let latest = max(signed, modificationDate(of: app) ?? signed)
         if now.timeIntervalSince(latest) < settleTime { return .unsettled }
-        let configuration = String(configFolder.lastPathComponent.dropLast(platform.folderSuffix.count))
+        let configuration = AppBundleInfo.cleaned(String(configFolder.lastPathComponent.dropLast(platform.folderSuffix.count))) ?? "?"
         return .ready(BuildCandidate(appURL: app, info: info, buildDate: signed, configuration: configuration,
-                                     projectName: projectName(of: projectFolder)))
+                                     projectName: AppBundleInfo.cleaned(projectName(of: projectFolder)) ?? info.bundleIdentifier))
     }
 
     /// From the DerivedData folder's `info.plist` `WorkspacePath`, else its name without the hash.

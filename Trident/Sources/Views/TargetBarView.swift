@@ -34,7 +34,7 @@ struct TargetBarView: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
-            .disabled(state.installBlockedReason != nil)
+            .disabled(!state.isInstallAvailable)
             .help(state.installBlockedReason ?? "")
             .accessibilityLabel(Text(installAccessibility))
             .fixedSize()

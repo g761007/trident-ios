@@ -15,7 +15,7 @@ struct DeployCommands: Commands {
         CommandMenu("Deploy") {
             Button(installTitle) { state.installBatch() }
                 .keyboardShortcut("r", modifiers: .command)
-                .disabled(state.installBlockedReason != nil)
+                .disabled(!state.isInstallAvailable)
             Button(state.retryTitle(String(localized: "Retry Failed"))) { state.retryFailed() }
                 .keyboardShortcut("r", modifiers: [.command, .option])
                 .disabled(state.pageBatch?.failedIDs.isEmpty ?? true || state.isInstalling)

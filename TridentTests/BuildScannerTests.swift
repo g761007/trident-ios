@@ -122,6 +122,15 @@ struct BuildScannerTests {
         #expect(names == ["A": "My Project", "B": "Plain", "C": "my-tool"])
     }
 
+    @Test func namesOfFoldersAreCleaned() throws {
+        let dd = FakeDerivedData()
+        try dd.app("A", folder: "Pl\u{202E}ain\n-abcdefghijklmnopqrstuvwxyzab", config: "De\u{202E}bug-iphoneos")
+        try dd.app("B", folder: "\u{202E}", config: "\u{202E}-iphoneos")
+        let builds = BuildScanner.scan(roots: [dd.root], now: dd.now).builds.sorted { $0.name < $1.name }
+        #expect(builds.map(\.projectName) == ["Plain", "com.example.b"] && builds.map(\.configuration) == ["Debug", "?"])
+        #expect(builds.allSatisfy { FileManager.default.fileExists(atPath: $0.appURL.path) })
+    }
+
     @Test func aProjectBuildFolderCanBeARootAndDuplicatesAreListedOnce() throws {
         let dd = FakeDerivedData()
         try dd.app("Own", folder: "Proj-abcdefghijklmnopqrstuvwxyzab")

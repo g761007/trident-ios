@@ -372,6 +372,15 @@ struct IPAUnpackerTests {
         #expect(throws: IPAError.badBundleID("--json-output=/tmp/x")) { try unpack(FakeIPA.app(id: "--json-output=/tmp/x")) }
     }
 
+    /// The reason shows the path from the file, not what the path makes of the text around it.
+    @Test func aRefusedPathIsShownCleanedAndShort() {
+        let path = "Payload/Lu\u{202E}m\nen.app/../../evil"
+        #expect(IPAError.unsafePath(path).message == IPAError.unsafePath("Payload/Lumen.app/../../evil").message)
+        #expect(IPAError.unsafeLink(path).message == IPAError.unsafeLink("Payload/Lumen.app/../../evil").message)
+        #expect(IPAError.unsafePath("e" + String(repeating: "\u{301}", count: 60_000)).message.unicodeScalars.count < 300)
+        #expect(IPAError.unsafePath(String(repeating: "a", count: 70) + "/end").message.contains("(…" + String(repeating: "a", count: 56) + "/end)"))
+    }
+
     /// Some tools list no folders. The app must not look as if it were still being written.
     @Test func anAppWithoutFolderEntriesIsReadyAtOnce() throws {
         let ipa = try FakeIPA.write(FakeIPA.app().filter { !$0.name.hasSuffix("/") }, to: box.appendingPathComponent("test.ipa"))

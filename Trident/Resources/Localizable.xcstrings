@@ -1377,12 +1377,12 @@
         }
       }
     },
-    "Its bundle identifier (%@) is not valid: only letters, digits, hyphens and periods are allowed, and it can't start with a hyphen." : {
+    "Its bundle identifier (%@) is not valid: only letters, digits, hyphens, underscores and periods are allowed, and it can't start with a hyphen." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "它的 bundle identifier（%@）不合規定：只能用英文字母、數字、連字號和句點，而且不能以連字號開頭。"
+            "value" : "它的 bundle identifier（%@）不合規定：只能用英文字母、數字、連字號、底線和句點，而且不能以連字號開頭。"
           }
         }
       }

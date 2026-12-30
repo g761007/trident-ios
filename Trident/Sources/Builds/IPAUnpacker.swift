@@ -43,14 +43,18 @@ nonisolated enum IPAError: Error, Equatable, Sendable {
         case .severalApps(let count): String(localized: "It holds \(count) apps; an .ipa must hold exactly one.")
         case .notAnIOSApp: String(localized: "It does not hold an iOS app.")
         case .simulatorApp: String(localized: "It holds a simulator build. Trident opens .ipa files for devices only; to install on a simulator, drop the .app of the simulator build instead.")
-        case .badBundleID(let id): String(localized: "Its bundle identifier (\(AppBundleInfo.cleaned(id) ?? "")) is not valid: only letters, digits, hyphens and periods are allowed, and it can't start with a hyphen.")
+        case .badBundleID(let id): String(localized: "Its bundle identifier (\(AppBundleInfo.cleaned(id) ?? "")) is not valid: only letters, digits, hyphens, underscores and periods are allowed, and it can't start with a hyphen.")
         case .notSigned: String(localized: "The app in it is not signed. Export it again with signing.")
         case .noProfile: String(localized: "The app in it has no provisioning profile, as in an App Store download, so it can't be installed directly. Export it for Release Testing (Ad Hoc) or Debugging (Development).")
         case .otherApp(let name): String(localized: "It now holds another app (\(name)). Drop it on the window to use it.")
         }
     }
 
-    private static func short(_ path: String) -> String { path.count > 60 ? "…" + path.suffix(60) : path }
+    /// The end of a path, by Unicode scalars: one character can hold thousands of them.
+    private static func short(_ path: String) -> String {
+        let scalars = AppBundleInfo.visible(path).unicodeScalars
+        return (scalars.count > 60 ? "…" : "") + String(String.UnicodeScalarView(scalars.suffix(60)))
+    }
 }
 
 /// One version of an .ipa on disk: a new export to the same path is another stamp.

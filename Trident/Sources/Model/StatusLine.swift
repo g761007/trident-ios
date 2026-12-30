@@ -63,6 +63,7 @@ nonisolated struct StatusContext: Sendable {
         case ready(buildNumber: String)
         case missing
         case unreadable
+        case badBundleID(String)
     }
 
     var appName: String?
@@ -129,6 +130,7 @@ nonisolated enum StatusLine {
         case _ where c.unpacking != nil: add(.blocking, warning: false, UIText.unpackingWait(c.unpacking!))
         case .missing: add(.blocking, warning: true, UIText.buildMissing(app), action: .chooseApp, title: UIText.chooseAppAction)
         case .unreadable: add(.blocking, warning: false, UIText.buildUnreadable)
+        case .badBundleID(let id): add(.blocking, warning: true, IPAError.badBundleID(id).message)
         case .ready: break
         }
         if let other = c.otherAppInstalling {

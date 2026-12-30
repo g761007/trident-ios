@@ -46,7 +46,7 @@ extension BatchRun {
     /// Plain-text result for the clipboard. Device names only; never UDIDs.
     func summaryText(now: Date) -> String {
         var lines: [String] = []
-        let appName = app?.displayName ?? appURL.deletingPathExtension().lastPathComponent
+        let appName = AppBundleInfo.name(of: app, at: appURL)
         let version = app?.versionText.map { " \($0)" } ?? ""
         lines.append("Trident: \(appName)\(version)")
         lines.append(headline(now: now))
@@ -63,7 +63,7 @@ extension BatchRun {
     /// - Parameter offline: checked devices that were not connected (counted as skipped).
     func notificationText(offline: Int = 0) -> (title: String, body: String) {
         let s = summary
-        let appName = app?.displayName ?? appURL.deletingPathExtension().lastPathComponent
+        let appName = AppBundleInfo.name(of: app, at: appURL)
         let version = app?.versionText.map { " \($0)" } ?? ""
         let title = UIText.notification(app: appName + version, TargetCounts.batch(self, offline: offline))
         let body = s.mergedErrors.map { "\($0.error.title): \($0.deviceNames.joined(separator: ", "))" }.joined(separator: "\n")

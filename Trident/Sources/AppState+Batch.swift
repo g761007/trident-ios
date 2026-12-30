@@ -103,9 +103,14 @@ extension AppState {
     func rereadBuild() -> BuildReadResult {
         guard let appURL else { return .unreadable }
         let result = RetryRules.read(appURL: appURL)
-        if case .ready(let build) = result, build != currentBuild {
+        switch result {
+        case .ready(let build) where build != currentBuild:
             appInfo = try? AppBundleInfo.read(appURL: appURL)
             appendLog("The build on disk changed: now (\(build.buildNumber ?? "?")).")
+        case .badBundleID:
+            appInfo = nil       // the page says why
+        case .ready, .unreadable:
+            break
         }
         return result
     }
@@ -119,8 +124,14 @@ extension AppState {
             appendLog("The .ipa is being unpacked. Check the build, then install.")
             return
         }
-        guard case .ready = rereadBuild() else {
+        switch rereadBuild() {
+        case .ready:
+            break
+        case .unreadable:
             appendLog("The build can't be read now (still being written?). Try again in a moment.")
+            return
+        case .badBundleID(let id):
+            appendLog(IPAError.badBundleID(id).message)
             return
         }
         let plan = plan
@@ -196,6 +207,9 @@ extension AppState {
         switch retryPlan {
         case .unreadable:
             appendLog("The build can't be read now (still being written?). Try again in a moment.")
+        case .badBundleID(let id):
+            appInfo = nil       // the page says why
+            appendLog(IPAError.badBundleID(id).message)
         case .sameBuild:
             appendLog("=== Retry: \(ids.count) device(s) ===")
             batchMergesIntoRecord = false

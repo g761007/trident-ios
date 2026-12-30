@@ -37,7 +37,9 @@ extension AppState {
         addNewlyBuiltApps()
         if reopenIPAIfNeeded() { return }
         if let appURL {
-            if case .ready(let build) = RetryRules.read(appURL: appURL), build != currentBuild {
+            let onDisk = RetryRules.read(appURL: appURL)
+            if case .badBundleID = onDisk { appInfo = nil }     // the page says why
+            if case .ready(let build) = onDisk, build != currentBuild {
                 let wasActive = activeOverrideIDs
                 appInfo = try? AppBundleInfo.read(appURL: appURL)
                 appendLog("New build of \(currentAppName ?? "the app"): (\(build.buildNumber ?? "?")).")

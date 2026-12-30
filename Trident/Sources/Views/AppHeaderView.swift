@@ -57,6 +57,7 @@ struct AppHeaderView: View {
     /// "Last: 1.0 (7) · Debug · 2 wk ago · path no longer exists".
     private var meta: String {
         guard let info = state.appInfo else {
+            if case .badBundleID = state.buildState { return AppBundleInfo.visible(entry.id) }
             if let last = entry.lastSeen { return UIText.lastSeenMeta(last) }
             return entry.id
         }
@@ -81,6 +82,7 @@ struct AppHeaderView: View {
 
     private var buildMenuTitle: String {
         if state.appURL == nil, state.isUnpacking { return String(localized: "Unpacking…") }
+        if case .badBundleID = state.buildState { return String(localized: "Choose another build") }
         guard case .ready(let build) = state.buildState else { return String(localized: "Build not found") }
         if let configuration { return String(localized: "Build \(build) · \(configuration)") }
         return String(localized: "Build \(build)")
@@ -113,7 +115,7 @@ struct AppHeaderView: View {
             if !state.extraBuildFolders.isEmpty {
                 Menu("Remove Build Folder") {
                     ForEach(state.extraBuildFolders, id: \.self) { path in
-                        Button(path) { state.removeBuildFolder(path) }
+                        Button(AppBundleInfo.visible(path)) { state.removeBuildFolder(path) }
                     }
                 }
             }
