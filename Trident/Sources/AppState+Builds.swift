@@ -10,13 +10,13 @@ extension AppState {
         BuildScanner.derivedDataRoots() + extraBuildFolders.map { URL(fileURLWithPath: $0, isDirectory: true) }
     }
 
-    /// Scans for recent device and simulator builds off the main thread. When a build is still being
+    /// Scans for recent device and simulator builds and archives off the main thread. When a build is still being
     /// written, scans again once it has settled. Never installs anything.
     func rescanBuilds() {
         let roots = buildSearchRoots
         Task {
             let result = await Task.detached(priority: .utility) {
-                BuildScanner.scan(roots: roots, now: Date())
+                BuildScanner.scan(roots: roots, archiveRoots: ArchiveScanner.roots(), now: Date())
             }.value
             if recentBuilds != result.builds {
                 recentBuilds = result.builds
@@ -35,6 +35,7 @@ extension AppState {
     /// (spec §3.7). A missing build comes back once a build of the app appears.
     func buildsChanged() {
         addNewlyBuiltApps()
+        if reopenIPAIfNeeded() { return }
         if let appURL {
             if case .ready(let build) = RetryRules.read(appURL: appURL), build != currentBuild {
                 let wasActive = activeOverrideIDs
@@ -63,9 +64,9 @@ extension AppState {
         }
     }
 
-    /// Watches the search folders so a finished Xcode build shows up without a manual rescan.
+    /// Watches the search folders so a finished Xcode build or archive shows up without a manual rescan.
     func watchBuildFolders() {
-        buildWatcher.start(paths: buildSearchRoots.map(\.path))
+        buildWatcher.start(paths: buildSearchRoots.map(\.path), archiveRoots: ArchiveScanner.roots().map(\.path))
     }
 
     func addBuildFolder(_ url: URL) {

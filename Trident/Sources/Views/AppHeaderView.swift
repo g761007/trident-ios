@@ -45,7 +45,7 @@ struct AppHeaderView: View {
             .help(Text("Show in Finder"))
             .accessibilityLabel(Text("Show in Finder"))
         }
-        .fileImporter(isPresented: $isChoosingApp, allowedContentTypes: [.applicationBundle]) { result in
+        .fileImporter(isPresented: $isChoosingApp, allowedContentTypes: AppState.openableTypes) { result in
             if case .success(let url) = result { state.selectApp(url, source: "chooser") }
         }
         .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
@@ -80,6 +80,7 @@ struct AppHeaderView: View {
     }
 
     private var buildMenuTitle: String {
+        if state.appURL == nil, state.isUnpacking { return String(localized: "Unpacking…") }
         guard case .ready(let build) = state.buildState else { return String(localized: "Build not found") }
         if let configuration { return String(localized: "Build \(build) · \(configuration)") }
         return String(localized: "Build \(build)")
@@ -89,12 +90,12 @@ struct AppHeaderView: View {
     private func menuItemText(_ build: BuildCandidate) -> String {
         let isCurrent = build.appURL.standardizedFileURL == state.appURL?.standardizedFileURL
         let config = build.platform == .simulator ? Self.withSimulatorMark(build.configuration) : build.configuration
-        return "\(isCurrent ? "✓ " : "")\(build.info.versionText ?? "") · \(config) · \(AppRow.when(build.buildDate))"
+        return "\(isCurrent ? "✓ " : "")\(build.info.versionText ?? "") · \(config) · \(UIText.buildDate(build))"
     }
 
     private var buildMenu: some View {
         let builds = state.builds(of: entry.id)
-        let missing = state.buildState == .missing
+        let missing = state.buildState == .missing && !state.isUnpacking
         return Menu {
             Section("Builds of \(entry.displayName)") {
                 ForEach(builds) { build in
@@ -106,7 +107,7 @@ struct AppHeaderView: View {
                     .accessibilityLabel(Text(verbatim: UIText.buildKind(build.platform) + ", " + menuItemText(build)))
                 }
             }
-            Button("Choose .app…") { isChoosingApp = true }
+            Button("Choose .app or .ipa…") { isChoosingApp = true }
             Divider()
             Button("Add Build Folder…") { isChoosingFolder = true }
             if !state.extraBuildFolders.isEmpty {

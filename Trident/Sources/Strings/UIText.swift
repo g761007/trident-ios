@@ -22,14 +22,23 @@ nonisolated enum UIText {
 
     static var noApp: String { String(localized: "Choose an app, then choose devices") }
     static func buildMissing(_ app: String) -> String { String(localized: "No build of \(app) found") }
-    static var chooseAppAction: String { String(localized: "Choose .app…") + " ⌘O" }
+    static var chooseAppAction: String { String(localized: "Choose .app or .ipa…") + " ⌘O" }
     static var buildUnreadable: String { String(localized: "Build still being written: wait a moment") }
+    static func unpackingWait(_ file: String) -> String { String(localized: "Unpacking \(file): wait, or Cancel") }
     static func neverInstalled(_ app: String) -> String { String(localized: "\(app) not installed yet: check devices") }
     static var noneChecked: String { String(localized: "Check at least one device") }
     static func allOffline(_ names: String) -> String { String(localized: "\(names) not connected: connect to install") }
     static var allBlocked: String { String(localized: "No checked device can install: see the rows") }
     static var busyThisApp: String { String(localized: "Installing: wait, or Cancel All (⌘.)") }
     static func busyOtherApp(_ app: String) -> String { String(localized: "\(app) is installing: wait for it") }
+
+    // The strip about an .ipa.
+
+    static func unpacking(_ file: String, fraction: Double?) -> String {
+        guard let fraction else { return String(localized: "Opening \(file)…") }
+        return String(localized: "Unpacking \(file)… \(fraction.formatted(.percent.precision(.fractionLength(0))))")
+    }
+    static func ipaFailed(_ file: String, _ reason: String) -> String { String(localized: "Couldn't open \(file). \(reason)") }
 
     // Failures and skipped devices.
 
@@ -131,6 +140,11 @@ nonisolated enum UIText {
         formatter.unitsStyle = .abbreviated
         formatter.dateTimeStyle = .named
         return formatter.localizedString(for: date, relativeTo: now)
+    }
+
+    /// A build's time in the build menus: short for a build, the full date for an archive.
+    static func buildDate(_ build: BuildCandidate) -> String {
+        build.isArchive ? build.buildDate.formatted(date: .abbreviated, time: .shortened) : shortAgo(build.buildDate)
     }
 
     /// The sidebar row's second line: only the status when there is one, else version and time.

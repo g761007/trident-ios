@@ -5,20 +5,21 @@
 
 import Foundation
 
-/// A device or simulator build of an iOS app found in DerivedData.
+/// A device or simulator build of an iOS app found in DerivedData, or the app in an Xcode archive.
 nonisolated struct BuildCandidate: Identifiable, Equatable, Sendable {
     let appURL: URL
     let info: AppBundleInfo
     /// When signing finished (`_CodeSignature/CodeResources`).
     let buildDate: Date
     /// "Debug", "Release" or a custom configuration name, from `<Config>-iphoneos` or
-    /// `<Config>-iphonesimulator`.
+    /// `<Config>-iphonesimulator`; "Archive" for an archive.
     let configuration: String
     let projectName: String
 
     var id: String { appURL.path }
     /// Device or simulator build (Info.plist first, then the folder name).
     var platform: BuildPlatform { info.platform ?? .device }
+    var isArchive: Bool { ArchiveScanner.isInArchive(appURL: appURL) }
     var name: String { info.displayName ?? appURL.deletingPathExtension().lastPathComponent }
 }
 
@@ -30,7 +31,8 @@ nonisolated enum BuildScanner {
     /// on a later scan.
     static let settleTime: TimeInterval = 3
     /// Newest builds kept per bundle id and platform, so an app built often never pushes the
-    /// others out, and its simulator builds never push out its device builds.
+    /// others out, and its simulator builds never push out its device builds. Archives are counted
+    /// apart: daily Debug builds must not hide the last archive, nor a row of archives today's build.
     static let defaultLimit = 3
 
     struct Result: Equatable, Sendable {
@@ -52,10 +54,12 @@ nonisolated enum BuildScanner {
 
     /// Scans DerivedData-style roots (folders of `<project>-<hash>`). A root that has its own
     /// `Build/Products` (e.g. `xcodebuild -derivedDataPath`) is scanned as one project.
-    /// - Parameter limit: builds kept per bundle id and platform.
-    static func scan(roots: [URL], now: Date, limit: Int = defaultLimit) -> Result {
+    /// - Parameters:
+    ///   - archiveRoots: Xcode's archive folders, listed together with the builds.
+    ///   - limit: builds kept per bundle id and platform, and archives per bundle id.
+    static func scan(roots: [URL], archiveRoots: [URL] = [], now: Date, limit: Int = defaultLimit) -> Result {
         let fm = FileManager.default
-        var result = Result(builds: [])
+        var result = ArchiveScanner.scan(roots: archiveRoots, now: now)
         var seen = Set<String>()
 
         for root in roots {
@@ -82,7 +86,7 @@ nonisolated enum BuildScanner {
         result.builds.sort { $0.buildDate > $1.buildDate }
         var kept: [String: Int] = [:]
         result.builds = result.builds.filter { build in
-            let key = build.info.bundleIdentifier + "|" + build.platform.rawValue
+            let key = build.info.bundleIdentifier + "|" + (build.isArchive ? "archive" : build.platform.rawValue)
             kept[key, default: 0] += 1
             return kept[key]! <= limit
         }
@@ -125,11 +129,11 @@ nonisolated enum BuildScanner {
         return name
     }
 
-    private static func children(of url: URL) -> [URL] {
+    static func children(of url: URL) -> [URL] {
         (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
     }
 
-    private static func modificationDate(of url: URL) -> Date? {
+    static func modificationDate(of url: URL) -> Date? {
         (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
     }
 }

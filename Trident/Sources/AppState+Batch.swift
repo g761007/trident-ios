@@ -17,7 +17,7 @@ extension AppState {
     /// Reads the chosen app's provisioning profile in the background for the preflight check.
     func loadProfile() {
         appProfile = nil
-        guard let url = appURL else { return }
+        guard let url = appURL, !isFixture else { return }   // a UI fixture sets its own
         Task {
             let profile = await ProfileReader.read(appURL: url)
             guard appURL == url else { return }   // another app was chosen meanwhile
@@ -115,17 +115,21 @@ extension AppState {
     /// Installs the current app's build on disk to every checked device that is ready.
     func installBatch() {
         guard !isInstalling, let bundleID = currentBundleID else { return }
+        if reopenIPAIfNeeded(force: true) {
+            appendLog("The .ipa is being unpacked. Check the build, then install.")
+            return
+        }
         guard case .ready = rereadBuild() else {
             appendLog("The build can't be read now (still being written?). Try again in a moment.")
             return
         }
         let plan = plan
-        guard let appURL, plan.queuedCount > 0 else {
+        guard let appURL, let sourceURL, plan.queuedCount > 0 else {
             if let reason = plan.disabledReason { appendLog(reason) }
             return
         }
         appendLog("=== Batch install: \(plan.queuedCount) of \(checkedDeviceIDs.count) device(s), up to \(maxConcurrentInstalls) at once ===")
-        appendLog("App: \(appURL.path)")
+        appendLog("App: \(sourceURL.path)")
         for job in plan.jobs {
             if case .skipped(let reason, _) = job.state {
                 appendLog("Skipped: \(reason)", device: job.device)
@@ -142,6 +146,7 @@ extension AppState {
     private func start(bundleID: String, appURL: URL, jobs: [DeviceJob]) {
         batchBundleID = bundleID
         importNotice = nil
+        unpackStore.setInstalling(UnpackStore.isUnpacked(appURL: appURL))
         engine.start(appURL: appURL, app: appInfo, jobs: jobs,
                      launchAfterInstall: launchAfterInstall, maxConcurrent: maxConcurrentInstalls)
     }
@@ -184,12 +189,17 @@ extension AppState {
     /// as a new batch whose results are merged into the app's record (mixed builds).
     func retry(_ ids: [String]) {
         guard !ids.isEmpty, let batch = pageBatch, !batch.isBusy, let bundleID = currentBundleID, let appURL else { return }
+        if reopenIPAIfNeeded(force: true) {
+            appendLog("The .ipa is being unpacked. Check the build, then retry.")
+            return
+        }
         switch retryPlan {
         case .unreadable:
             appendLog("The build can't be read now (still being written?). Try again in a moment.")
         case .sameBuild:
             appendLog("=== Retry: \(ids.count) device(s) ===")
             batchMergesIntoRecord = false
+            unpackStore.setInstalling(UnpackStore.isUnpacked(appURL: batch.appURL))
             engine.rerun(ids: ids, launchAfterInstall: launchAfterInstall, maxConcurrent: maxConcurrentInstalls)
         case .newBuild(let build):
             appInfo = try? AppBundleInfo.read(appURL: appURL)
@@ -235,6 +245,8 @@ extension AppState {
         let s = batch.summary
         appendLog("=== Batch finished: \(s.succeeded) installed, \(s.failed) failed, \(s.skipped) skipped, \(s.cancelled) cancelled ===")
         if let bundleID = batchBundleID { recordResults(of: batch, bundleID: bundleID) }
+        unpackStore.setInstalling(false)
+        releaseUnpackedApps()
         onBatchIdle?()
         // Only when the user is in another app; the window shows the result otherwise.
         guard !NSApp.isActive else { return }

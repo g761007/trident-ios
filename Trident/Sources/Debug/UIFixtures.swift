@@ -3,7 +3,9 @@
 //  Trident
 //
 //  Debug builds only: fake apps, devices and batches for checking the interface without a
-//  phone (spec mockups AF01–AF15, plus SIM01: phones and simulators). Launch with `-UIFixture AF05` and optionally
+//  phone (spec mockups AF01–AF15, plus SIM01: phones and simulators, ARC01 and ARC02: a newer
+//  archive offered and chosen, IPA01–IPA04: unpacking an .ipa, one chosen, one that can't
+//  install, one refused). Launch with `-UIFixture AF05` and optionally
 //  `-UIFixtureAppearance dark`. Uses a throwaway settings store; never lists devices,
 //  scans builds or installs. Release builds do not contain this file's code.
 //
@@ -34,8 +36,9 @@ enum UIFixtures {
     private static let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("TridentUIFixtures")
 
     private static func makeApp(_ name: String, id: String, version: String, build: String,
-                                config: String = "Debug", platform: BuildPlatform = .device, age: TimeInterval) -> (URL, AppBundleInfo) {
-        let url = root.appendingPathComponent("\(name)-\(config)/Build/Products/\(config)\(platform.folderSuffix)/\(name).app")
+                                config: String = "Debug", platform: BuildPlatform = .device, age: TimeInterval,
+                                in folder: String? = nil) -> (URL, AppBundleInfo) {
+        let url = root.appendingPathComponent((folder ?? "\(name)-\(config)/Build/Products/\(config)\(platform.folderSuffix)") + "/\(name).app")
         let fm = FileManager.default
         try? fm.removeItem(at: url)
         try? fm.createDirectory(at: url.appendingPathComponent("_CodeSignature"), withIntermediateDirectories: true)
@@ -217,6 +220,24 @@ enum UIFixtures {
             state.history[s2.id] = ["com.example.orbit": simResults[1]]
             state.switchApp(to: "com.example.orbit")
             state.appURL = orbitSim.0
+        case "ARC01", "ARC02":
+            // The archive that was exported is newer than the Debug build in DerivedData.
+            let archive = makeApp("Lumen", id: lumenID, version: "4.2.0", build: "320", age: 60,
+                                  in: "Archives/2026-01-02/Lumen.xcarchive/Products/Applications")
+            state.recentBuilds.insert(BuildCandidate(appURL: archive.0, info: archive.1, buildDate: archive.1.buildDate ?? Date(),
+                                                     configuration: ArchiveScanner.configurationName, projectName: "Lumen"), at: 0)
+            state.switchApp(to: lumenID)
+            if name == "ARC02" { state.appURL = archive.0 }
+        case "IPA01", "IPA04":
+            state.switchApp(to: lumenID)
+            state.ipaStatus = name == "IPA01" ? .unpacking(name: "Lumen.ipa", fraction: 0.42)
+                : .failed(name: "Lumen.ipa", message: IPAError.unsafeLink("Payload/Lumen.app/Data").message)
+        case "IPA02", "IPA03":
+            let app = makeApp("Lumen", id: lumenID, version: "4.2.0", build: "320", age: 60, in: "session-fixture/ipa-fixture/Payload")
+            state.switchApp(to: lumenID)
+            state.appURL = app.0
+            state.appProfile = ProvisioningProfile(provisionedDevices: name == "IPA02" ? [a.id.uppercased(), b.id.uppercased()] : nil)
+            if name == "IPA03" { state.fixturePreflightDeviceID = a.id }
         case "AF15":
             state.devices = [a, b, c, d]
             state.switchApp(to: lumenID)

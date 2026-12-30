@@ -22,12 +22,15 @@ nonisolated struct AppEntry: Codable, Identifiable, Equatable, Sendable {
 nonisolated struct LastSeenBuild: Codable, Equatable, Sendable {
     /// "1.0 (7)"
     var versionText: String?
-    /// "Debug", from the build folder name; nil when unknown.
+    /// "Debug", from the build folder name, "Archive" or ".ipa"; nil when unknown.
     var configuration: String?
     var builtAt: Date?
 
-    /// "Debug" for ".../Build/Products/Debug-iphoneos/Lumen.app" and ".../Debug-iphonesimulator/Lumen.app".
+    /// "Debug" for ".../Build/Products/Debug-iphoneos/Lumen.app" and ".../Debug-iphonesimulator/Lumen.app",
+    /// "Archive" for the app in an archive and ".ipa" for one unpacked from an .ipa.
     static func configuration(of appURL: URL) -> String? {
+        if ArchiveScanner.isInArchive(appURL: appURL) { return ArchiveScanner.configurationName }
+        if UnpackStore.isUnpacked(appURL: appURL) { return ".ipa" }
         let folder = appURL.deletingLastPathComponent().lastPathComponent
         guard let platform = BuildPlatform.from(folderOf: appURL) else { return nil }
         return String(folder.dropLast(platform.folderSuffix.count))

@@ -39,12 +39,10 @@ struct ProvisioningProfileTests {
         #expect(Preflight.problem(device: device("00000006-0000000000000006"), app: app, profile: profile, now: later)?.contains("expired") == true)
     }
 
-    @Test func profilesWithoutADeviceListNeverBlock() {
+    /// An App Store profile has no device list either; it is stopped, see StoreProfileTests.
+    @Test func anEnterpriseProfileOrNoneNeverBlocks() {
         let enterprise = ProvisioningProfile(provisionsAllDevices: true)
-        let appStore = ProvisioningProfile(provisionedDevices: nil)
-        for profile in [enterprise, appStore] {
-            #expect(Preflight.problem(device: device("ANY"), app: app, profile: profile, now: beforeExpiry) == nil)
-        }
+        #expect(Preflight.problem(device: device("ANY"), app: app, profile: enterprise, now: beforeExpiry) == nil)
         #expect(Preflight.problem(device: device("ANY"), app: app, profile: nil, now: beforeExpiry) == nil)
     }
 

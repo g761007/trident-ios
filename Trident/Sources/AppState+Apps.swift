@@ -23,8 +23,12 @@ extension AppState {
         currentEntry?.displayName ?? appInfo?.displayName ?? appURL?.deletingPathExtension().lastPathComponent
     }
 
-    /// Opens an .app (⌘O, drop, build menu): adds it to the sidebar if needed and shows its page.
+    /// Opens an .app or .ipa (⌘O, drop, build menu): adds it to the sidebar if needed and shows its page.
     func selectApp(_ url: URL, source: String) {
+        if url.isIPA {
+            openIPA(url, source: source)
+            return
+        }
         guard url.pathExtension == "app" else {
             appendLog("Not an .app bundle: \(url.path)")
             return
@@ -33,6 +37,7 @@ extension AppState {
             appendLog("Could not read Info.plist of \(url.path); choose a device or simulator build of an iOS app.")
             return
         }
+        cancelUnpacking()       // the last choice wins
         let name = info.displayName ?? url.deletingPathExtension().lastPathComponent
         roster.add(bundleID: info.bundleIdentifier, displayName: name, path: url.path, now: Date())
         removedBundleIDs.remove(info.bundleIdentifier)
@@ -47,16 +52,18 @@ extension AppState {
     /// Shows an app's page: its build, and every check replaced by its last batch (spec §3.1).
     func switchApp(to bundleID: String) {
         guard let entry = roster.entry(bundleID) else { return }
+        cancelUnpacking()
         currentBundleID = bundleID
         groupOtherApp = nil
-        appURL = bestURL(for: entry)
+        useBuild(bestURL(for: entry), source: "switch")
         selection = TargetRules.onSwitch(to: bundleID, records: records, groups: groups)
         announce(UIText.announceSwitched(entry.displayName, basis: basisText))
-        if let url = appURL { appendLog("Switched to \(entry.displayName): \(url.path)") }
+        if let url = sourceURL { appendLog("Switched to \(entry.displayName): \(url.path)") }
+        else if isUnpacking { appendLog("Switched to \(entry.displayName).") }
         else { appendLog("Switched to \(entry.displayName): no build found.") }
     }
 
-    /// The app's chosen build when it still exists, else its newest scanned build.
+    /// The app's chosen build (or .ipa) when it still exists, else its newest scanned build.
     func bestURL(for entry: AppEntry) -> URL? {
         if let path = entry.preferredPath, FileManager.default.fileExists(atPath: path) {
             return URL(fileURLWithPath: path)
@@ -113,6 +120,7 @@ extension AppState {
         appendLog("Removed \(entry.displayName) from the list (⌘\(entry.slot.map(String.init) ?? "–") stays empty).")
         if currentBundleID == bundleID {
             if let next = roster.entries.first { switchApp(to: next.id) } else {
+                cancelUnpacking()
                 currentBundleID = nil
                 appURL = nil
                 selection = TargetSelection(checked: [], basis: .none)
@@ -131,6 +139,13 @@ extension AppState {
         if let build = builds(of: entry.id).first { return (build.appURL, build.info) }
         if let path = entry.preferredPath, let info = try? AppBundleInfo.read(appURL: URL(fileURLWithPath: path)) {
             return (URL(fileURLWithPath: path), info)
+        }
+        // An .ipa that is not unpacked now: what Trident read the last time.
+        if let url = bestURL(for: entry), url.isIPA {
+            var info = AppBundleInfo(bundleIdentifier: entry.id, displayName: entry.displayName)
+            info.version = entry.lastSeen?.versionText     // already "1.0 (7)"
+            info.buildDate = entry.lastSeen?.builtAt
+            return (url, info)
         }
         return nil
     }

@@ -137,6 +137,7 @@ extension AppState {
             if batchBundleID == currentBundleID { c.isInstalling = true }
             else { c.otherAppInstalling = batchBundleID.flatMap { roster.entry($0)?.displayName } ?? "" }
         }
+        if case .unpacking(let name, _) = ipaStatus { c.unpacking = name }
         let plan = plan
         c.checkedCount = checkedDeviceIDs.count
         c.willInstall = plan.queuedCount

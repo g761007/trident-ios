@@ -7,7 +7,7 @@ import Foundation
 import CoreServices
 
 /// Watches the build search folders with FSEvents and calls `onChange` (on the main queue)
-/// when something under a device or simulator build product changes. It only triggers a rescan;
+/// when something under a device or simulator build product, or an Xcode archive, changes. It only triggers a rescan;
 /// nothing is ever installed automatically.
 final class BuildWatcher {
     private var stream: FSEventStreamRef?
@@ -16,6 +16,8 @@ final class BuildWatcher {
     /// Retained by the stream's context; forwards events to the main actor.
     private final class Box {
         let onChange: () -> Void
+        /// Real paths of the archive folders being watched.
+        var archiveRoots: [String] = []
         init(onChange: @escaping () -> Void) { self.onChange = onChange }
     }
 
@@ -31,19 +33,27 @@ final class BuildWatcher {
         }
     }
 
-    /// (Re)starts watching existing folders among `paths`.
-    func start(paths: [String]) {
+    /// (Re)starts watching existing folders among `paths` and `archiveRoots`.
+    func start(paths: [String], archiveRoots: [String] = []) {
         stop()
-        let existing = paths.filter { FileManager.default.fileExists(atPath: $0) }
+        let existing = (paths + archiveRoots).filter { FileManager.default.fileExists(atPath: $0) }
+        // FSEvents reports real paths.
+        box.archiveRoots = archiveRoots.compactMap { path in
+            realpath(path, nil).map { real in defer { free(real) }; return String(cString: real) }
+        }
         guard !existing.isEmpty else { return }
 
         var context = FSEventStreamContext(version: 0, info: Unmanaged.passUnretained(box).toOpaque(),
                                            retain: nil, release: nil, copyDescription: nil)
         let callback: FSEventStreamCallback = { _, info, count, eventPaths, _, _ in
             guard let info, let paths = unsafeBitCast(eventPaths, to: NSArray.self) as? [String] else { return }
-            guard paths.prefix(count).contains(where: BuildWatcher.isBuildProductPath) else { return }
             let box = Unmanaged<Box>.fromOpaque(info).takeUnretainedValue()
-            MainActor.assumeIsolated { box.onChange() }
+            MainActor.assumeIsolated {
+                guard paths.prefix(count).contains(where: {
+                    BuildWatcher.isBuildProductPath($0) || BuildWatcher.isArchivePath($0, roots: box.archiveRoots)
+                }) else { return }
+                box.onChange()
+            }
         }
         guard let stream = FSEventStreamCreate(
             kCFAllocatorDefault, callback, &context, existing as CFArray,
@@ -74,5 +84,23 @@ final class BuildWatcher {
               parts[products + 1].hasSuffix("-iphoneos") || parts[products + 1].hasSuffix("-iphonesimulator") else { return false }
         let rest = parts.count - (products + 2)
         return rest == 0 || parts[products + 2].hasSuffix(".app")
+    }
+
+    /// True for an archive folder, a date folder in it (an archive was moved in or deleted), an
+    /// archive itself and its products; not for its dSYMs.
+    /// Pure, unit tested.
+    nonisolated static func isArchivePath(_ path: String, roots: [String]) -> Bool {
+        let parts = path.split(separator: "/")
+        for root in roots {
+            let rootParts = root.split(separator: "/")
+            guard parts.starts(with: rootParts) else { continue }
+            let rest = parts.dropFirst(rootParts.count)
+            guard let archive = rest.firstIndex(where: { $0.hasSuffix("." + ArchiveScanner.folderExtension) }) else {
+                if rest.count <= 1 { return true }
+                continue
+            }
+            if archive + 1 == parts.count || parts[archive + 1] == "Products" { return true }
+        }
+        return false
     }
 }
