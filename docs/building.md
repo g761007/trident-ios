@@ -28,7 +28,7 @@ The script archives a Release build, signs Sparkle inside-out and then the app w
 
 ## Why there is no App Sandbox
 
-Trident runs without the App Sandbox: it runs `xcrun devicectl` and `ios-deploy`, reads `.app` bundles anywhere on disk and watches DerivedData. It is a Developer ID app, not for the Mac App Store.
+Trident runs without the App Sandbox: it runs `xcrun devicectl` and `ios-deploy`, reads `.app` bundles and `.ipa` files anywhere on disk and watches DerivedData and Archives. It is a Developer ID app, not for the Mac App Store.
 
 ## Project structure
 
@@ -42,7 +42,7 @@ Trident/Sources/
  │                                // RetryRules, StatusLine, BatchPlanner, Preflight, InstallPhase, Device…
  ├─ Settings/                     // SettingsStore, LegacyImport (from AppDeployX 1.2), SettingsMigration
  ├─ Strings/UIText.swift          // Interface text built in code
- ├─ Builds/                       // BuildScanner (DerivedData), BuildWatcher (FSEvents)
+ ├─ Builds/                       // BuildScanner (DerivedData), ArchiveScanner, BuildWatcher (FSEvents), IPAUnpacker
  ├─ Backend/                      // devicectl and ios-deploy backends, ProcessRunner, AsyncLimiter
  ├─ Errors/                       // DeployError, ErrorTranslator
  ├─ Updates/                      // Sparkle updater, relaunch gate, Check for Updates…

@@ -63,7 +63,8 @@ Trident 使用 Apple 的 `xcrun devicectl`（隨 Xcode 安裝）；iOS 16 以前
 - **裝之前先檢查：** 最低 iOS 版本、iPhone 或 iPad、描述檔包含的手機與到期日；「仍要安裝」只對這支手機 × 這個 App × 這個 build 有效。[說明（英文）](docs/usage.md#what-trident-does-for-you)
 - **結果清楚：** 每支手機一列，寫出失敗原因和下一步。[疑難排解（英文）](docs/troubleshooting.md)
 - **重試會用新的 build：** Xcode 又建了新版時，重試按鈕會先寫出新的 build 編號，例如「重試 → (319)」。[說明（英文）](docs/usage.md#how-to-use)
-- **自動找 build：** DerivedData 裡最新的實機和模擬器 build，加上你自己加入的資料夾。[說明（英文）](docs/usage.md#where-trident-finds-builds)
+- **自動找 build：** DerivedData 裡最新的實機和模擬器 build、Xcode 的 Archives 裡最新的 archive，加上你自己加入的資料夾。[說明（英文）](docs/usage.md#where-trident-finds-builds)
+- **也收 `.ipa`：** 拖進視窗或用 ⌘O 選，例如 fastlane 匯出的那一個。[說明（英文）](docs/usage.md#installing-an-ipa)
 - **USB 與 Wi‑Fi：** Wi‑Fi 安裝比較慢，超過 10 分鐘會停止。[說明（英文）](docs/usage.md#wi-fi-devices)
 - **iOS 模擬器：** 已經開著的模擬器會列在手機後面，裝的是同一個 App 的模擬器 build。[說明](#ios-模擬器)
 - **鍵盤操作：** ⌘1–⌘9、⌘R、⌥⌘R 等。[快捷鍵（英文）](docs/usage.md#keyboard-shortcuts)
@@ -94,9 +95,9 @@ Trident 使用 Apple 的 `xcrun devicectl`（隨 Xcode 安裝）；iOS 16 以前
 | Xcode | 必要：提供 `xcrun devicectl`，也負責建置要安裝的 `.app` |
 | ios-deploy | 選用：只用於 devicectl 不能安裝的手機（iOS 16 以前），只支援 USB。[設定方式（英文）](docs/advanced-settings.md#ios-deploy-ios-16-and-earlier) |
 | 手機 | iPhone／iPad 實機，透過 USB 或 Wi‑Fi 連接，已和這台 Mac 配對（點過「信任」），並開啟開發者模式；或已經開著的 iOS 模擬器 |
-| App | 實機用的 build（`.app`），用包含這支手機的描述檔簽章；模擬器要用模擬器 build |
+| App | 實機用的 build（`.app`、Xcode 的 archive 或 `.ipa`），用包含這支手機的描述檔簽章（Development、Ad Hoc 或 Enterprise，不能是 App Store 或 TestFlight）；模擬器要用模擬器 build |
 
-Trident 是 Developer ID App，不在 Mac App Store 上架。它要執行 `xcrun devicectl` 和 `ios-deploy`、讀取磁碟上任何位置的 `.app`、監看 DerivedData，所以沒有使用 App Sandbox。
+Trident 是 Developer ID App，不在 Mac App Store 上架。它要執行 `xcrun devicectl` 和 `ios-deploy`、讀取磁碟上任何位置的 `.app` 和 `.ipa`、監看 DerivedData 和 Archives，所以沒有使用 App Sandbox。
 
 ## 安裝與更新
 

@@ -4,8 +4,8 @@ This page covers the everyday workflow: apps, devices, installing, results, keyb
 
 ## How to use
 
-1. **Apps** (sidebar, top): every app you build in Xcode while Trident runs appears here, numbered ⌘1–⌘9 in the order it was added. You can also drop an `.app` on the window or choose **File ▸ Choose .app…** (⌘O). The numbers never move: removing an app (right-click ▸ **Remove from List**) leaves its number empty, and pressing an empty number only beeps and says so.
-2. **Choose an app** (click, ⌘1–⌘9, or ⌘K to move to the list). Its page shows the build (with a build menu for Debug, Release and other folders) and one row per device. The checks become **that app's last batch**: the devices you installed it to last time, connected or not. An app you never installed starts with nothing checked.
+1. **Apps** (sidebar, top): every app you build in Xcode while Trident runs appears here, numbered ⌘1–⌘9 in the order it was added. You can also drop an `.app` or [`.ipa`](#installing-an-ipa) on the window or choose **File ▸ Choose .app or .ipa…** (⌘O). The numbers never move: removing an app (right-click ▸ **Remove from List**) leaves its number empty, and pressing an empty number only beeps and says so.
+2. **Choose an app** (click, ⌘1–⌘9, or ⌘K to move to the list). Its page shows the build (with a build menu for Debug, Release, archives and other folders) and one row per device. The checks become **that app's last batch**: the devices you installed it to last time, connected or not. An app you never installed starts with nothing checked.
 3. **Check devices** in the table, or pick a group in the device menu of the bottom bar (**Save Checked Devices as Group…** makes one). The table header shows the counts and where the checks come from (*Based on Lumen's last batch*, *Edited · Revert*).
 4. **Install** with the button in the bottom bar or ⌘R. It reads the build on disk at that moment, installs to the checked devices that are ready, and skips the rest with the reason in their row. The second line of the bottom bar tells you what to look at first (orange = warning).
 5. **Results stay on the app's page.** Retry a failed device (⌥⌘R retries all failed); if Xcode built a new version meanwhile, the buttons say *Retry → (319)* before you press them. Cancel one device or all (⌘.).
@@ -17,7 +17,7 @@ Nothing is ever installed automatically.
 
 - **Which build goes where:** results belong to their app's page; switching apps replaces the checks with that app's last batch; the bottom bar names the exact build and devices; ⌘ numbers are fixed.
 - **Several devices at once:** up to 3 installs at the same time (`ios-deploy` devices, Wi-Fi devices and simulators one at a time). One device failing never stops the others. To change the limit, see [Advanced settings](advanced-settings.md#installs-at-the-same-time).
-- **Checks before installing:** iOS older than the app's minimum, iPhone-only app on an iPad (or the reverse), device missing from the provisioning profile, expired profile. Click the orange tag to read why; **Install anyway** applies to that device, that app and that build only, and a new build turns the check back on.
+- **Checks before installing:** iOS older than the app's minimum, iPhone-only app on an iPad (or the reverse), device missing from the provisioning profile, expired profile, a build signed for the App Store or TestFlight. Click the orange tag to read why; **Install anyway** applies to that device, that app and that build only, and a new build turns the check back on.
 - **Clear results:** one row per device with the installed build, the cause of a failure and the next step; counts that always add up ("3 devices: 2 installed · 1 skipped"); a notification when a batch finishes while you are in another app. When an install fails, see [Troubleshooting](troubleshooting.md).
 - **On device:** each row shows what Trident last installed on that device ("On device: Lumen (317) · yesterday").
 - **Accessibility:** VoiceOver labels, and announcements when the target changes.
@@ -29,7 +29,7 @@ Nothing is ever installed automatically.
 |----------|--------|
 | ⌘1–⌘9 | Choose the app with that number |
 | ⌘K | Move to the app list |
-| ⌘O | Choose an `.app` (**File ▸ Choose .app…**) |
+| ⌘O | Choose an `.app` or `.ipa` (**File ▸ Choose .app or .ipa…**) |
 | ⌘R | Install |
 | ⌥⌘R | Retry all failed devices |
 | ⌘. | Cancel all |
@@ -54,5 +54,17 @@ Nothing is ever installed automatically.
 ## Where Trident finds builds
 
 - The newest device builds (`*-iphoneos/*.app`) and simulator builds (`*-iphonesimulator/*.app`) of each app in DerivedData, plus folders you add from the build menu. Simulator builds never push an app's device builds out of the list.
+- The newest archives of each app in Xcode's Archives folder (or the location set in Xcode ▸ Settings ▸ Locations), marked *Archive* with their date. **Product ▸ Archive** and `fastlane` (`build_ios_app`) put the build they export there, while DerivedData can still hold an older one. An archive shows up by itself once it is finished. Only iOS apps that are signed are listed.
+- Up to three device builds, three simulator builds and three archives per app are listed, each with their own limit, newest first.
 - A rebuilt app updates in place and is marked *Just built*.
-- You can always drop an `.app` on the window or choose it with ⌘O.
+- You can always drop an `.app` or `.ipa` on the window or choose it with ⌘O. Trident does not search your project folders for `.ipa` files.
+
+## Installing an .ipa
+
+1. Drop the `.ipa` on the window, or choose it with ⌘O. A strip above the page shows the progress; **Cancel** stops it. Install is not available until it is done, so the build you see is the one that gets installed.
+2. The app opens on its page with the build marked *.ipa*. Check the devices and install as usual.
+
+- **It must be signed for direct install:** Development (*Debugging*), Ad Hoc (*Release Testing*) or Enterprise, with the device in its provisioning profile. An `.ipa` for the App Store or TestFlight can't be installed directly; Trident says so before installing. Trident never signs an app again.
+- **The app remembers the `.ipa`,** not a copy of it. When you export to the same file again, Trident unpacks the new one when you come back to it or press Install, and shows the new build number first.
+- **The unpacked copy is temporary.** It is in Trident's own folder in `~/Library/Caches`, and is deleted when you choose another app or build, or quit Trident. If Trident crashed, a later launch deletes what was left.
+- **An `.ipa` is checked before it is opened.** Trident only unpacks it and never runs anything in it. It refuses files that would be written outside their folder, links that point outside the app, damaged or password-protected files, files that unpack to more than 4 GB or are packed suspiciously tightly, and an `.ipa` that does not hold exactly one iOS app.
