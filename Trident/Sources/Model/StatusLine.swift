@@ -63,6 +63,7 @@ nonisolated struct StatusContext: Sendable {
         case ready(buildNumber: String)
         case missing
         case unreadable
+        case badBundleID(String)
     }
 
     var appName: String?
@@ -70,6 +71,8 @@ nonisolated struct StatusContext: Sendable {
     /// Another app's batch is running (S4).
     var otherAppInstalling: String?
     var isInstalling = false
+    /// An .ipa is being unpacked: the build on the page is about to be replaced.
+    var unpacking: String?
     /// Nothing checked because the app was never installed (S7).
     var neverInstalled = false
     var checkedCount = 0
@@ -124,15 +127,17 @@ nonisolated enum StatusLine {
             return items
         }
         switch c.build {
+        case _ where c.unpacking != nil: add(.blocking, warning: false, UIText.unpackingWait(c.unpacking!))
         case .missing: add(.blocking, warning: true, UIText.buildMissing(app), action: .chooseApp, title: UIText.chooseAppAction)
         case .unreadable: add(.blocking, warning: false, UIText.buildUnreadable)
+        case .badBundleID(let id): add(.blocking, warning: true, IPAError.badBundleID(id).message)
         case .ready: break
         }
         if let other = c.otherAppInstalling {
             add(.blocking, warning: false, UIText.busyOtherApp(other))
         } else if c.isInstalling {
             add(.blocking, warning: false, UIText.busyThisApp)
-        } else if c.willInstall == 0 {
+        } else if c.willInstall == 0, c.unpacking == nil {
             if c.checkedCount == 0 {
                 add(.blocking, warning: false, c.neverInstalled ? UIText.neverInstalled(app) : UIText.noneChecked)
             } else if c.offlineNames.count == c.checkedCount {

@@ -35,6 +35,13 @@ struct SettingsMigrationTests {
         #expect(r.roster.highestSlotEverUsed == 3)
     }
 
+    @Test func anAppWithoutANameGetsTheCleanedNameOfItsFolder() {
+        let path = "/dd/Lu\u{202E}m\nen.app"
+        let r = SettingsMigration.migrate(lastAppPath: path, recentPaths: [], lastTargets: [:], groups: [], lastBatch: nil, checkedIDs: [], builds: [],
+                                          readInfo: { _ in AppBundleInfo(bundleIdentifier: "com.example.lumen", displayName: nil) }, now: now)
+        #expect(r.roster.entries.map(\.displayName) == ["Lumen"] && r.roster.entries.first?.preferredPath == path)
+    }
+
     @Test func debugAndReleaseOfOneAppCountOnceWithTheMoreRecentPath() {
         let r = migrate(last: "/dd/Lumen-Release.app", recent: ["/dd/Lumen-Release.app", "/dd/Lumen-Debug.app", "/dd/Tidepool.app"])
         #expect(r.roster.entries.map(\.id) == ["com.example.lumen", "com.example.tidepool"])

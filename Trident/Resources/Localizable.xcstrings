@@ -7,9 +7,6 @@
     "%@  ⌘R" : {
       "shouldTranslate" : false
     },
-    "%@ %@ · %@" : {
-      "shouldTranslate" : false
-    },
     "%@ %@ →" : {
       "shouldTranslate" : false
     },
@@ -854,12 +851,12 @@
         }
       }
     },
-    "Choose .app…" : {
+    "Choose .app or .ipa…" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選擇 .app⋯"
+            "value" : "選擇 .app 或 .ipa⋯"
           }
         }
       }
@@ -924,6 +921,16 @@
         }
       }
     },
+    "Close" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉"
+          }
+        }
+      }
+    },
     "Command %lld" : {
       "localizations" : {
         "zh-Hant" : {
@@ -980,6 +987,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "複製"
+          }
+        }
+      }
+    },
+    "Couldn't open %@. %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法打開 %1$@。%2$@"
           }
         }
       }
@@ -1320,6 +1337,56 @@
         }
       }
     },
+    "It does not hold an iOS app." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裡面不是 iOS App。"
+          }
+        }
+      }
+    },
+    "It holds %lld apps; an .ipa must hold exactly one." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裡面有 %lld 個 App，.ipa 只能剛好有一個。"
+          }
+        }
+      }
+    },
+    "It holds a simulator build. Trident opens .ipa files for devices only; to install on a simulator, drop the .app of the simulator build instead." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裡面是模擬器版的 App。Trident 只收給實機用的 .ipa；要裝到模擬器，請改拖模擬器版的 .app。"
+          }
+        }
+      }
+    },
+    "It now holds another app (%@). Drop it on the window to use it." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個檔案現在是另一個 App（%@）。要用它就拖進視窗。"
+          }
+        }
+      }
+    },
+    "Its bundle identifier (%@) is not valid: only letters, digits, hyphens, underscores and periods are allowed, and it can't start with a hyphen." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的 bundle identifier（%@）不合規定：只能用英文字母、數字、連字號、底線和句點，而且不能以連字號開頭。"
+          }
+        }
+      }
+    },
     "Joins the next install" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1520,12 +1587,12 @@
         }
       }
     },
-    "No apps yet. Build one in Xcode, or drop an .app here." : {
+    "No apps yet. Build one in Xcode, or drop an .app or .ipa here." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "還沒有 App。在 Xcode 建置一次，或把 .app 拖進來。"
+            "value" : "還沒有 App。在 Xcode 建置一次，或把 .app 或 .ipa 拖進來。"
           }
         }
       }
@@ -1660,6 +1727,36 @@
         }
       }
     },
+    "Not opened for safety: it holds a file that would land outside its folder (%@)." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為了安全沒有打開：裡面有檔案會寫到資料夾外面（%@）。"
+          }
+        }
+      }
+    },
+    "Not opened for safety: it holds a link that points outside the app (%@)." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為了安全沒有打開：裡面有連結指到 App 外面（%@）。"
+          }
+        }
+      }
+    },
+    "Not opened for safety: unpacked, it would be far too large for an iOS app." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為了安全沒有打開：解開後的大小遠超過 iOS App 該有的大小。"
+          }
+        }
+      }
+    },
     "On device: %@ (%@) · %@" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1742,12 +1839,22 @@
         }
       }
     },
-    "Or drop an .app on the window · Choose .app… ⌘O" : {
+    "Opening %@…" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "或把 .app 拖進視窗 · 選擇 .app⋯ ⌘O"
+            "value" : "正在打開 %@⋯"
+          }
+        }
+      }
+    },
+    "Or drop an .app or .ipa on the window · Choose… ⌘O" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "或把 .app 或 .ipa 拖進視窗 · 選擇⋯ ⌘O"
           }
         }
       }
@@ -2072,12 +2179,82 @@
         }
       }
     },
+    "The app in it has no provisioning profile, as in an App Store download, so it can't be installed directly. Export it for Release Testing (Ad Hoc) or Debugging (Development)." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裡面的 App 沒有描述檔（例如從 App Store 下載的），不能直接安裝。請改用 Release Testing（Ad Hoc）或 Debugging（Development）匯出。"
+          }
+        }
+      }
+    },
+    "The app in it is not signed. Export it again with signing." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裡面的 App 沒有簽章，請簽章後重新匯出。"
+          }
+        }
+      }
+    },
     "The app's provisioning profile expired on %@. Build the app again in Xcode." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "App 的描述檔已在 %@ 過期，請在 Xcode 重新建置。"
+          }
+        }
+      }
+    },
+    "The file can't be read." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讀不到這個檔案。"
+          }
+        }
+      }
+    },
+    "The file changed while Trident was reading it. Try again when the export is done." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讀取時檔案又變了，請等匯出完成再試一次。"
+          }
+        }
+      }
+    },
+    "The file is damaged or incomplete. Export it again." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案壞了或不完整，請重新匯出。"
+          }
+        }
+      }
+    },
+    "The file is protected with a password." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案有密碼保護。"
+          }
+        }
+      }
+    },
+    "The file uses a format Trident can't unpack. Export it again with Xcode or fastlane." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檔案用了 Trident 解不開的格式，請用 Xcode 或 fastlane 重新匯出。"
           }
         }
       }
@@ -2102,12 +2279,42 @@
         }
       }
     },
+    "There is no app in it (nothing ending in .app in its Payload folder)." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裡面沒有 App（Payload 資料夾裡沒有 .app）。"
+          }
+        }
+      }
+    },
+    "There is not enough free space on this Mac to unpack it." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台 Mac 的可用空間不夠，無法解開。"
+          }
+        }
+      }
+    },
     "This app supports %@ only; %@ is an %@." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個 App 只支援 %1$@；%2$@ 是 %3$@。"
+          }
+        }
+      }
+    },
+    "This build is signed for the App Store or TestFlight, which can't be installed directly. Export it for Release Testing (Ad Hoc) or Debugging (Development)." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個 build 用 App Store 或 TestFlight 的簽章，不能直接安裝。請改用 Release Testing（Ad Hoc）或 Debugging（Development）匯出。"
           }
         }
       }
@@ -2168,6 +2375,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "解鎖手機，出現詢問時點「信任」（或在 Xcode › Devices and Simulators 配對），再重新整理。"
+          }
+        }
+      }
+    },
+    "Unpacking %@: wait, or Cancel" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在解開 %@：請稍候，或按取消"
+          }
+        }
+      }
+    },
+    "Unpacking %@… %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在解開 %1$@⋯ %2$@"
+          }
+        }
+      }
+    },
+    "Unpacking…" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解開中⋯"
           }
         }
       }

@@ -21,6 +21,7 @@ struct TridentApp: App {
                     let delegate = appUpdater.delegate
                     delegate.isBusy = { [weak appState] in appState?.isInstalling ?? false }
                     appState.onBatchIdle = { delegate.gate.batchEnded() }
+                    appDelegate.onTerminate = { [appState] in appState.endUnpacking() }
                 }
                 // The window's minimum is 900×600 including the toolbar (spec §2).
                 .frame(minWidth: 900, minHeight: 548)
@@ -30,7 +31,7 @@ struct TridentApp: App {
         .commands {
             // Single-window app: no File > New Window
             CommandGroup(replacing: .newItem) {
-                Button("Choose .app…") { appState.chooseAppRequest += 1 }
+                Button("Choose .app or .ipa…") { appState.chooseAppRequest += 1 }
                     .keyboardShortcut("o", modifiers: .command)
             }
             CommandGroup(after: .appInfo) {
@@ -57,6 +58,12 @@ extension AppState {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    var onTerminate: (() -> Void)?
+
+    func applicationWillTerminate(_ notification: Notification) {
+        onTerminate?()
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
     }

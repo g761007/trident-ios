@@ -68,9 +68,10 @@ class AppState: ObservableObject {
     /// The chosen build of the current app.
     @Published var appURL: URL? {
         didSet {
-            defaults.set(appURL?.path, forKey: Self.lastAppPathKey)
+            defaults.set(sourceURL?.path, forKey: Self.lastAppPathKey)
             appInfo = appURL.flatMap { try? AppBundleInfo.read(appURL: $0) }
             loadProfile()
+            releaseUnpackedApps()
         }
     }
     /// Info.plist values of the chosen build, or nil when unreadable.
@@ -83,6 +84,20 @@ class AppState: ObservableObject {
     }
     /// The chosen build's embedded provisioning profile, or nil (no profile, or still loading).
     @Published var appProfile: ProvisioningProfile?
+
+    // MARK: .ipa files (see AppState+IPA)
+
+    let unpackStore: UnpackStore
+    /// The strip above the page: unpacking, or why an .ipa was not opened.
+    @Published var ipaStatus: IPAStatus?
+    /// The unpacked app on the page, when it came from an .ipa.
+    var unpackedIPA: UnpackedIPA?
+    var unpackTask: Task<Void, Never>?
+    /// The request being unpacked; a result of any other request is thrown away.
+    @Published var unpackID: UUID?
+    var unpackStamp: IPAStamp?
+    /// An .ipa that could not be opened or was cancelled: not tried again by itself.
+    var refusedIPA: IPAStamp?
 
     // MARK: Targets
 
@@ -151,7 +166,7 @@ class AppState: ObservableObject {
     @Published var scrollTargetDeviceID: String?
     /// Asks the sidebar to take keyboard focus (⌘K).
     @Published var sidebarFocusRequest = 0
-    /// Asks the window to show the .app chooser (⌘O, "Choose .app…" on the status line).
+    /// Asks the window to show the .app chooser (⌘O, "Choose .app or .ipa…" on the status line).
     @Published var chooseAppRequest = 0
     @Published var sidebarVisibility: NavigationSplitViewVisibility = .all
     @Published var isLogShown = false {
@@ -210,6 +225,9 @@ class AppState: ObservableObject {
     init(settings: SettingsStore? = nil, loadSettings: Bool = true) {
         let settings = settings ?? (SettingsStore.isTestHost ? .temporary() : .standard)
         self.settings = settings
+        // A throwaway store keeps its unpacked apps next to its settings file.
+        unpackStore = UnpackStore(root: settings.suiteName.map { URL(fileURLWithPath: $0 + "-unpacked", isDirectory: true) }
+                                  ?? UnpackStore.defaultRoot)
         guard loadSettings else { return }
         let importReport = settings.suiteName == nil
             ? LegacyImport.run(legacy: LegacyImport.readLegacyDomain(named: Self.legacyDomainName), into: settings.defaults)
@@ -266,7 +284,7 @@ class AppState: ObservableObject {
         guard let bundleID = saved, let entry = roster.entry(bundleID) else { return }
         currentBundleID = bundleID
         if let path = entry.preferredPath, FileManager.default.fileExists(atPath: path) {
-            appURL = URL(fileURLWithPath: path)
+            useBuild(URL(fileURLWithPath: path), source: "last app")
         }
         let checked = Set(defaults.stringArray(forKey: "CheckedDeviceIDs") ?? [])
         selection = TargetRules.restore(checked: checked, bundleID: bundleID, records: records, groups: groups)

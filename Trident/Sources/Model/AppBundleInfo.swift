@@ -49,6 +49,12 @@ nonisolated enum BuildPlatform: String, Sendable, Equatable, Hashable, CaseItera
     }
 }
 
+/// The bundle identifier in an Info.plist is not one: it could be read as an option by `devicectl`
+/// or `simctl`, which get it as an argument.
+nonisolated struct BadBundleID: Error, Equatable {
+    let id: String
+}
+
 /// Reads an iOS .app's Info.plist (at the bundle root, not in Contents/).
 /// `Bundle(url:)` is not used because it expects a macOS bundle layout.
 nonisolated struct AppBundleInfo: Equatable, Sendable {
@@ -78,7 +84,7 @@ nonisolated struct AppBundleInfo: Equatable, Sendable {
 
     static func read(appURL: URL) throws -> AppBundleInfo {
         let plistURL = appURL.appendingPathComponent("Info.plist")
-        let data = try Data(contentsOf: plistURL)
+        let data = try SmallFile.read(plistURL)
         let plist = try PropertyListSerialization.propertyList(from: data, format: nil)
         guard let dict = plist as? [String: Any],
               let identifier = dict["CFBundleIdentifier"] as? String, !identifier.isEmpty else {
@@ -86,15 +92,50 @@ nonisolated struct AppBundleInfo: Equatable, Sendable {
                 NSLocalizedDescriptionKey: "CFBundleIdentifier is missing in \(plistURL.path)"
             ])
         }
-        let name = dict["CFBundleDisplayName"] as? String ?? dict["CFBundleName"] as? String
-        var info = AppBundleInfo(bundleIdentifier: identifier, displayName: name)
-        info.version = dict["CFBundleShortVersionString"] as? String
-        info.build = dict["CFBundleVersion"] as? String
-        info.minimumOSVersion = dict["MinimumOSVersion"] as? String
+        guard isBundleID(identifier) else { throw BadBundleID(id: identifier) }
+        func text(_ key: String) -> String? { (dict[key] as? String).flatMap(cleaned) }
+        var info = AppBundleInfo(bundleIdentifier: identifier, displayName: text("CFBundleDisplayName") ?? text("CFBundleName"))
+        info.version = text("CFBundleShortVersionString")
+        info.build = text("CFBundleVersion")
+        info.minimumOSVersion = text("MinimumOSVersion")
         info.deviceFamilies = Set((dict["UIDeviceFamily"] as? [Any] ?? []).compactMap { ($0 as? NSNumber)?.intValue })
         info.buildDate = buildDate(of: appURL)
         info.platform = BuildPlatform.from(infoPlist: dict) ?? BuildPlatform.from(folderOf: appURL)
         return info
+    }
+
+    /// Letters, digits, "-", "_" and ".", not starting with "-". Narrower than what works: Xcode builds
+    /// apps with other characters (with a warning) and simulators take them, all but "/".
+    static func isBundleID(_ text: String) -> Bool {
+        text.utf8.count <= 255 && text.utf8.first != UInt8(ascii: "-") && text.utf8.allSatisfy {
+            switch $0 {
+            case UInt8(ascii: "a")...UInt8(ascii: "z"), UInt8(ascii: "A")...UInt8(ascii: "Z"),
+                 UInt8(ascii: "0")...UInt8(ascii: "9"), UInt8(ascii: "-"), UInt8(ascii: "_"), UInt8(ascii: "."): true
+            default: false
+            }
+        }
+    }
+
+    /// The app's name for the user: from Info.plist, else its folder's name, else its bundle id.
+    static func name(of info: AppBundleInfo?, at appURL: URL) -> String {
+        info?.displayName ?? cleaned(appURL.deletingPathExtension().lastPathComponent) ?? info?.bundleIdentifier ?? ""
+    }
+
+    /// A name or version for display and for the settings: `visible` and at most 100 Unicode
+    /// scalars; nil when nothing can be seen of it. Only the start is looked at: an Info.plist can
+    /// hold megabytes of text, and this runs on the main thread too.
+    static func cleaned(_ text: String) -> String? {
+        let start = String(String.UnicodeScalarView(text.unicodeScalars.prefix(1_000)))
+        let result = visible(start).unicodeScalars.prefix(100)
+        return result.allSatisfy { $0.properties.isWhitespace || $0.properties.isDefaultIgnorableCodePoint } ? nil : String(String.UnicodeScalarView(result))
+    }
+
+    /// Text for display without control characters, line breaks and marks that change the direction
+    /// of the text around it. Never for a path that is used to open a file.
+    static func visible(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.filter {
+            !$0.properties.isBidiControl && ![.control, .lineSeparator, .paragraphSeparator].contains($0.properties.generalCategory)
+        }))
     }
 
     /// Modification time of `_CodeSignature/CodeResources`, which code signing writes last.

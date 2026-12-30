@@ -22,7 +22,7 @@ struct SidebarView: View {
         List(selection: selection) {
             Section {
                 if state.roster.entries.isEmpty {
-                    Text("No apps yet. Build one in Xcode, or drop an .app here.")
+                    Text("No apps yet. Build one in Xcode, or drop an .app or .ipa here.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .lineLimit(nil)
@@ -78,16 +78,21 @@ struct SidebarView: View {
         .focused($isListFocused)
         .onChange(of: state.sidebarFocusRequest) { isListFocused = true }
         .dropDestination(for: URL.self) { urls, _ in
-            guard let url = urls.first(where: { $0.pathExtension == "app" }) else { return false }
+            guard let url = AppState.openable(in: urls) else { return false }
             state.selectApp(url, source: "drop")
             return true
         }
-        .fileImporter(isPresented: $isChoosingApp, allowedContentTypes: [.applicationBundle]) { result in
+        .fileImporter(isPresented: $isChoosingApp, allowedContentTypes: AppState.openableTypes) { result in
             if case .success(let url) = result { state.selectApp(url, source: "chooser") }
         }
     }
 
-    /// "+": recent builds not in the list yet, or any .app.
+    /// "Lumen 4.2.0 (318) · Debug", and for an archive also when it was made.
+    private func menuItemText(_ build: BuildCandidate) -> String {
+        "\(build.name) \(build.info.versionText ?? "") · \(build.configuration)" + (build.isArchive ? " · " + UIText.buildDate(build) : "")
+    }
+
+    /// "+": recent builds not in the list yet, or any .app or .ipa.
     private var addMenu: some View {
         let notListed = state.recentBuilds.filter { state.roster.entry($0.info.bundleIdentifier) == nil }
         return Menu {
@@ -97,14 +102,13 @@ struct SidebarView: View {
                         Button {
                             state.selectApp(build.appURL, source: "recent build")
                         } label: {
-                            Label("\(build.name) \(build.info.versionText ?? "") · \(build.configuration)",
-                                  systemImage: BuildKindIcons.symbol(build.platform))
+                            Label { Text(verbatim: menuItemText(build)) } icon: { Image(systemName: BuildKindIcons.symbol(build.platform)) }
                         }
-                        .accessibilityLabel(Text(verbatim: UIText.buildKind(build.platform) + ", \(build.name) \(build.info.versionText ?? "") · \(build.configuration)"))
+                        .accessibilityLabel(Text(verbatim: UIText.buildKind(build.platform) + ", " + menuItemText(build)))
                     }
                 }
             }
-            Button("Choose .app…") { isChoosingApp = true }
+            Button("Choose .app or .ipa…") { isChoosingApp = true }
         } label: {
             Image(systemName: "plus")
         }

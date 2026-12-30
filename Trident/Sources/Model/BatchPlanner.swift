@@ -29,7 +29,7 @@ nonisolated enum BatchPlanner {
                      buildPlatforms: Set<BuildPlatform> = [], appName: String? = nil,
                      now: Date = Date()) -> BatchPlan {
         let targets = devices.filter { checked.contains($0.id) }
-        let name = appName ?? app?.displayName ?? appURL?.deletingPathExtension().lastPathComponent ?? ""
+        let name = appName ?? app?.displayName ?? appURL.map { AppBundleInfo.name(of: app, at: $0) } ?? ""
         let jobs = targets.map { device -> DeviceJob in
             if let reason = InstallGate.deviceBlockReason(device) {
                 return DeviceJob(device: device, state: .skipped(reason: reason, canOverride: false))

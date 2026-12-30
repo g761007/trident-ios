@@ -61,7 +61,8 @@ Trident uses Apple's `xcrun devicectl`, which comes with Xcode, with `ios-deploy
 - **Checks before installing:** minimum iOS, iPhone or iPad, provisioning profile devices and expiry, with *Install anyway* per device, app and build. [More](docs/usage.md#what-trident-does-for-you)
 - **Clear results:** one row per device with the cause of a failure and the next step. [Troubleshooting](docs/troubleshooting.md)
 - **Retry with the newer build:** if Xcode built again, the Retry button shows the new build number first. [More](docs/usage.md#how-to-use)
-- **Builds found for you:** the newest device and simulator builds in DerivedData, plus folders you add. [More](docs/usage.md#where-trident-finds-builds)
+- **Builds found for you:** the newest device and simulator builds in DerivedData, the newest archives in Xcode's Archives folder, plus folders you add. [More](docs/usage.md#where-trident-finds-builds)
+- **Takes an `.ipa` too:** drop one on the window or choose it with ⌘O, for example the one your fastlane lane exports. [More](docs/usage.md#installing-an-ipa)
 - **USB and Wi-Fi:** Wi-Fi installs are slower and stop after 10 minutes. [More](docs/usage.md#wi-fi-devices)
 - **iOS Simulators:** simulators that are already running are listed after your devices and take a simulator build of the same app. [More](#ios-simulators)
 - **Keyboard first:** ⌘1–⌘9, ⌘R, ⌥⌘R and more. [Shortcuts](docs/usage.md#keyboard-shortcuts)
@@ -92,9 +93,9 @@ More: [iOS Simulators in Using Trident](docs/usage.md#ios-simulators).
 | Xcode | Required: provides `xcrun devicectl` and builds the `.app` bundles you install |
 | ios-deploy | Optional: only for devices devicectl can't install on (iOS 16 and earlier), USB only. [Setup](docs/advanced-settings.md#ios-deploy-ios-16-and-earlier) |
 | Devices | Physical iPhone / iPad over USB or Wi-Fi, paired with this Mac (you tapped **Trust**), with Developer Mode on; or an iOS Simulator that is already running |
-| App bundle | A device build (`.app`) signed with a provisioning profile that includes the device; a simulator build for simulators |
+| App bundle | A device build (`.app`, an Xcode archive or an `.ipa`) signed with a provisioning profile that includes the device (Development, Ad Hoc or Enterprise, not App Store or TestFlight); a simulator build for simulators |
 
-Trident is a Developer ID app, not on the Mac App Store. It runs without the App Sandbox because it runs `xcrun devicectl` and `ios-deploy`, reads `.app` bundles anywhere on disk and watches DerivedData.
+Trident is a Developer ID app, not on the Mac App Store. It runs without the App Sandbox because it runs `xcrun devicectl` and `ios-deploy`, reads `.app` bundles and `.ipa` files anywhere on disk and watches DerivedData and Archives.
 
 ## Install & updates
 

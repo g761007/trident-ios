@@ -81,7 +81,7 @@ struct DeviceTableView: View {
             Button { state.cancelAll() } label: { Text("Cancel All ⌘.") }
         } else if !batch.failedIDs.isEmpty {
             Button { state.retryFailed() } label: { Text(state.retryTitle(String(localized: "Retry Failed")) + " ⌥⌘R") }
-                .disabled(state.retryPlan == .unreadable)
+                .disabled(state.retryPlan.isBlocked)
         }
     }
 
@@ -271,7 +271,7 @@ struct DeviceRowView: View {
             case .active(.failed), .active(.cancelled):
                 if !batch.isBusy {
                     Button(state.retryTitle(String(localized: "Retry"))) { state.retry([job.id]) }
-                        .disabled(state.retryPlan == .unreadable)
+                        .disabled(state.retryPlan.isBlocked)
                         .accessibilityAction(named: Text("Retry")) { state.retry([job.id]) }
                 }
             default:

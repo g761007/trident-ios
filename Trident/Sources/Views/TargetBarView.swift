@@ -34,7 +34,7 @@ struct TargetBarView: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
-            .disabled(state.installBlockedReason != nil)
+            .disabled(!state.isInstallAvailable)
             .help(state.installBlockedReason ?? "")
             .accessibilityLabel(Text(installAccessibility))
             .fixedSize()
@@ -154,7 +154,7 @@ struct TargetBarView: View {
 
 /// Line 2: every message in priority order, joined with "·", cut at the end when it does not
 /// fit (the same in every language). One ⚠ when any is a warning. Actions ("Switch to
-/// Tidepool", "Choose .app… ⌘O") are link buttons after the text, so they are never cut; the
+/// Tidepool", "Choose .app or .ipa… ⌘O") are link buttons after the text, so they are never cut; the
 /// tooltip and VoiceOver get the whole line.
 struct StatusLineView: View {
     @EnvironmentObject var state: AppState

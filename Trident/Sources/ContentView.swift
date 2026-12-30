@@ -45,12 +45,12 @@ struct ContentView: View {
                     }
                 }
         }
-        .fileImporter(isPresented: $isChoosingApp, allowedContentTypes: [.applicationBundle]) { result in
+        .fileImporter(isPresented: $isChoosingApp, allowedContentTypes: AppState.openableTypes) { result in
             if case .success(let url) = result { state.selectApp(url, source: "chooser") }
         }
         .onChange(of: state.chooseAppRequest) { isChoosingApp = true }
         .dropDestination(for: URL.self) { urls, _ in
-            guard let url = urls.first(where: { $0.pathExtension == "app" }) else { return false }
+            guard let url = AppState.openable(in: urls) else { return false }
             state.selectApp(url, source: "drop")
             return true
         }
@@ -60,6 +60,7 @@ struct ContentView: View {
             }
             // The unit tests' host and UI fixtures never list devices or scan builds.
             guard !SettingsStore.isTestHost, !state.isFixture else { return }
+            state.removeUnpackedLeftovers()
             state.refreshDevices()
             state.rescanBuilds()
             state.watchBuildFolders()
@@ -67,6 +68,8 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             NSApp.dockTile.badgeLabel = nil
             guard !state.isFixture else { return }
+            // Again each time: the first archive, or a new location in Xcode, makes a new folder.
+            if !SettingsStore.isTestHost { state.watchBuildFolders() }
             state.rescanBuilds()
             // Simulators only: listing them is local and quick, and never touches the phones.
             if !SettingsStore.isTestHost { state.refreshSimulators() }
@@ -108,6 +111,7 @@ struct DetailView: View {
         VStack(alignment: .leading, spacing: 10) {
             if state.toolsMissing { ToolsMissingBanner() }
             OtherBatchStrip()
+            IPAStrip()
             if let entry = state.currentEntry {
                 AppHeaderView(entry: entry)
                 DeviceTableView()

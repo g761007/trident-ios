@@ -10,6 +10,8 @@ nonisolated enum BuildReadResult: Equatable, Sendable {
     case ready(BuildIdentity)
     /// Missing, unreadable, or changed in the last few seconds (Xcode may still be writing it).
     case unreadable
+    /// Readable, but its bundle identifier is refused: waiting does not help.
+    case badBundleID(String)
 }
 
 nonisolated enum RetryPlan: Equatable, Sendable {
@@ -18,6 +20,15 @@ nonisolated enum RetryPlan: Equatable, Sendable {
     case newBuild(BuildIdentity)
     /// Wait: the build can't be read now. Never treated as a new build.
     case unreadable
+    case badBundleID(String)
+
+    /// Nothing can be installed now.
+    var isBlocked: Bool {
+        switch self {
+        case .sameBuild, .newBuild: false
+        case .unreadable, .badBundleID: true
+        }
+    }
 }
 
 /// Compares the build before Retry / Retry Failed (spec §3.5, S5). Pure except `read`.
@@ -25,7 +36,15 @@ nonisolated enum RetryRules {
     /// Reads the .app at `appURL` like `BuildScanner` does: a build touched within
     /// `BuildScanner.settleTime` is still being written and counts as unreadable.
     static func read(appURL: URL, now: Date = Date()) -> BuildReadResult {
-        guard let info = try? AppBundleInfo.read(appURL: appURL), let signed = info.buildDate else { return .unreadable }
+        let info: AppBundleInfo
+        do {
+            info = try AppBundleInfo.read(appURL: appURL)
+        } catch let error as BadBundleID {
+            return .badBundleID(error.id)
+        } catch {
+            return .unreadable
+        }
+        guard let signed = info.buildDate else { return .unreadable }
         let folderDate = (try? FileManager.default.attributesOfItem(atPath: appURL.path))?[.modificationDate] as? Date
         let latest = max(signed, folderDate ?? signed)
         guard now.timeIntervalSince(latest) >= BuildScanner.settleTime else { return .unreadable }
@@ -35,9 +54,13 @@ nonisolated enum RetryRules {
     /// - Parameter attempted: the build the last batch installed (nil when unknown: then any
     ///   readable build counts as the same, as in 1.2).
     static func plan(attempted: BuildIdentity?, onDisk: BuildReadResult) -> RetryPlan {
-        guard case .ready(let current) = onDisk else { return .unreadable }
-        guard let attempted, attempted != current else { return .sameBuild }
-        return .newBuild(current)
+        switch onDisk {
+        case .unreadable: return .unreadable
+        case .badBundleID(let id): return .badBundleID(id)
+        case .ready(let current):
+            guard let attempted, attempted != current else { return .sameBuild }
+            return .newBuild(current)
+        }
     }
 }
 

@@ -24,7 +24,10 @@ extension AppState {
 
     var buildState: StatusContext.BuildState {
         guard let appURL, FileManager.default.fileExists(atPath: appURL.path) else { return .missing }
-        guard let info = appInfo else { return .unreadable }
+        guard let info = appInfo else {
+            if case .badBundleID(let id) = RetryRules.read(appURL: appURL) { return .badBundleID(id) }
+            return .unreadable
+        }
         return .ready(buildNumber: info.build ?? "?")
     }
 
@@ -137,6 +140,7 @@ extension AppState {
             if batchBundleID == currentBundleID { c.isInstalling = true }
             else { c.otherAppInstalling = batchBundleID.flatMap { roster.entry($0)?.displayName } ?? "" }
         }
+        if case .unpacking(let name, _) = ipaStatus { c.unpacking = name }
         let plan = plan
         c.checkedCount = checkedDeviceIDs.count
         c.willInstall = plan.queuedCount
@@ -189,6 +193,12 @@ extension AppState {
     /// Why Install (and ⌘R) is unavailable, or nil when it can run.
     var installBlockedReason: String? {
         statusItems.first { $0.level == .blocking }?.text
+    }
+
+    /// Install and ⌘R can be used. Without a build on the page they open the app's .ipa again,
+    /// after it was refused or cancelled.
+    var isInstallAvailable: Bool {
+        installBlockedReason == nil || appURL == nil && !isUnpacking && !isInstalling && currentIPA != nil
     }
 
     /// "Install to 2 devices".
