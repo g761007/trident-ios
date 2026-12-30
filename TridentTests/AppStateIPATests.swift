@@ -185,11 +185,168 @@ struct AppStateIPATests {
         state.endUnpacking()
     }
 
+    /// The export writes into the same file while the old version is being read.
+    @Test func aFileOverwrittenWhileReadingIsNotCalledDamagedAndIsTriedAgain() async throws {
+        let big = [ZipBuilder.Entry(name: "Payload/Lumen.app/big", data: Data(repeating: 3, count: 60 << 20))]
+        let url = try ipa(build: "318", extra: big)
+        state.roster.add(bundleID: "com.example.lumen", displayName: "Lumen", path: url.path, now: Date())
+        state.switchApp(to: "com.example.lumen")
+        try await waitForStaging()
+        _ = try ipa(build: "319", age: 30)
+        try await wait { !state.isUnpacking }
+        #expect(failure == IPAError.changedWhileReading.message)
+        state.buildsChanged()                       // coming back to Trident
+        try await wait { !state.isUnpacking }
+        #expect(state.appInfo?.build == "319" && state.ipaStatus == nil)
+        // Cancel stays a cancel, also when the file changes.
+        state.selectApp(try ipa("Quill", id: "com.example.quill", extra: big.map { var e = $0; e.name = "Payload/Quill.app/big"; return e }), source: "test")
+        try await waitForStaging()
+        _ = try ipa("Quill", id: "com.example.quill", age: 30)
+        state.cancelUnpackingByUser()
+        try await Task.sleep(for: .seconds(1))
+        #expect(state.ipaStatus == nil && state.currentBundleID == "com.example.lumen")
+        state.endUnpacking()
+    }
+
+    /// Unpacking is done, but the main thread has not seen the result yet when the user goes on.
+    /// Stopping the task is too late then; only the check of the request's number is left.
+    @Test(arguments: [true, false])
+    func aResultThatArrivesAfterCancelOrAnotherChoiceIsThrownAway(cancel: Bool) async throws {
+        let size = 30 << 20
+        let slow = try ipa(extra: [ZipBuilder.Entry(name: "Payload/Lumen.app/big", data: Data(repeating: 3, count: size))])
+        let quick = try ipa("Quill", id: "com.example.quill")
+        state.selectApp(slow, source: "test")
+        let staging = try await waitForStaging()
+        // Hold the main thread until the work is done in the background.
+        let file = staging.appendingPathComponent("Payload/Lumen.app/big").path
+        for _ in 0..<1_000 where (try? fm.attributesOfItem(atPath: file)[.size] as? Int) != size { usleep(20_000) }
+        usleep(700_000)
+        #expect(state.isUnpacking)
+        if cancel { state.cancelUnpackingByUser() } else { state.selectApp(quick, source: "test") }
+        try await wait { !state.isUnpacking }
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(state.roster.entry("com.example.lumen") == nil)
+        #expect(state.currentBundleID == (cancel ? nil : "com.example.quill") && state.ipaStatus == nil)
+        #expect(!fm.fileExists(atPath: staging.path))
+        state.endUnpacking()
+    }
+
+    /// The first staging folder of the running request.
+    @discardableResult
+    func waitForStaging() async throws -> URL {
+        for _ in 0..<100_000 {
+            if let session = BuildScanner.children(of: state.unpackStore.root).first,
+               let staging = BuildScanner.children(of: session).first(where: { $0.lastPathComponent.hasPrefix("staging-") }) { return staging }
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        throw CocoaError(.fileNoSuchFile)
+    }
+
+    @Test func anIPAWithoutFolderEntriesCanBeInstalledAtOnce() async throws {
+        try await open(try FakeIPA.write(FakeIPA.app().filter { !$0.name.hasSuffix("/") }, to: folder.appendingPathComponent("Lumen.ipa")))
+        #expect(state.rereadBuild() == .ready(try #require(state.currentBuild)))
+        state.endUnpacking()
+    }
+
+    /// While the .ipa was gone, another build took its place on the page.
+    @Test func anIPAThatComesBackIsUsedAgain() async throws {
+        let url = try ipa(build: "318")
+        try await open(url)
+        let debug = URL(fileURLWithPath: "/dd/Lumen.app")
+        state.recentBuilds = [BuildCandidate(appURL: debug, info: AppBundleInfo(bundleIdentifier: "com.example.lumen", displayName: "Lumen"),
+                                             buildDate: .distantPast, configuration: "Debug", projectName: "L")]
+        state.roster.add(bundleID: "tidepool", displayName: "Tidepool", path: nil, now: Date())
+        try fm.removeItem(at: url)
+        state.switchApp(to: "tidepool")
+        state.switchApp(to: "com.example.lumen")
+        #expect(state.appURL == debug)
+        // Back, but broken: says so once, and the other build stays usable.
+        try FakeIPA.write(Data("broken".utf8), to: url, age: 40)
+        state.buildsChanged()
+        try await wait { !state.isUnpacking }
+        #expect(failure == IPAError.damaged.message && state.appURL == debug && !state.reopenIPAIfNeeded(force: true))
+        _ = try ipa(build: "319", age: 30)
+        state.buildsChanged()
+        try await wait { !state.isUnpacking }
+        #expect(state.appInfo?.build == "319" && state.sourceURL == url)
+        // The user's own choice of another build counts more than the .ipa.
+        state.roster.add(bundleID: "com.example.lumen", displayName: "Lumen", path: debug.path, now: Date())
+        state.appURL = debug
+        state.buildsChanged()
+        #expect(!state.isUnpacking && state.appURL == debug)
+        state.endUnpacking()
+    }
+
+    /// An archive for the App Store can't be installed, so it is never suggested or used by itself.
+    @Test func anArchiveForTheAppStoreIsOnlyUsedWhenThereIsNothingElse() {
+        func build(_ path: String, age: TimeInterval, platform: BuildPlatform = .device, store: Bool = false) -> BuildCandidate {
+            BuildCandidate(appURL: URL(fileURLWithPath: path), info: AppBundleInfo(bundleIdentifier: "com.example.lumen", displayName: "Lumen", platform: platform),
+                           buildDate: Date().addingTimeInterval(-age), configuration: "X", projectName: "L", isForStore: store)
+        }
+        let store = build("/a/Store.app", age: -10, store: true), debug = build("/dd/Debug.app", age: -5), simulator = build("/dd/Sim.app", age: 50, platform: .simulator)
+        // New since launch and not in the list yet.
+        state.recentBuilds = [store, debug, simulator]
+        state.addNewlyBuiltApps()
+        #expect(state.roster.entry("com.example.lumen")?.preferredPath == debug.appURL.path)
+        // The chosen build is gone.
+        let entry = state.roster.add(bundleID: "com.example.lumen", displayName: "Lumen", path: "/gone/Lumen.app", now: Date())
+        #expect(state.bestURL(for: entry) == debug.appURL && state.newestBuild(of: entry)?.url == debug.appURL)
+        // Offered as "newer" or with "Use Device Build".
+        state.currentBundleID = entry.id
+        state.appURL = simulator.appURL
+        state.appInfo = simulator.info
+        #expect(state.switchBuild(for: Device(id: "A", name: "Test A", osVersion: "26")) == debug)
+        state.appURL = debug.appURL
+        state.appInfo = debug.info
+        #expect(state.newerBuildElsewhere == nil)
+        #expect(state.builds(of: entry.id).contains(store))        // still in the menu
+        // Nothing else is left.
+        state.recentBuilds = [store]
+        #expect(state.bestURL(for: entry) == store.appURL)
+    }
+
+    @Test func anAppWithABadBundleIDSaysSo() throws {
+        let app = folder.appendingPathComponent("Lumen.app")
+        try fm.createDirectory(at: app, withIntermediateDirectories: true)
+        try FakeIPA.plist(id: "-lumen").write(to: app.appendingPathComponent("Info.plist"))
+        state.selectApp(app, source: "test")
+        #expect(failure == IPAError.badBundleID("-lumen").message && state.roster.entries.isEmpty)
+    }
+
     @Test func droppedFilesAndTheChooserTakeBothKinds() {
         let urls = ["/a/notes.txt", "/a/Lumen.IPA", "/a/Lumen.app"].map { URL(fileURLWithPath: $0) }
         #expect(AppState.openable(in: urls)?.lastPathComponent == "Lumen.IPA")
         #expect(AppState.openable(in: [urls[0]]) == nil)
         #expect(AppState.openableTypes.count == 2)
+    }
+}
+
+struct ProfileReaderTests {
+    /// Signs a profile like a real one, with a throwaway key.
+    func app(profile plist: Data) async throws -> URL {
+        let app = try makeTestFolder("ProfileReaderTests").appendingPathComponent("Lumen.app")
+        try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
+        try plist.write(to: app.appendingPathComponent("p.plist"))
+        let script = """
+            cd "$1" && /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=Test -keyout k -out c -days 2 2>/dev/null &&
+            /usr/bin/openssl smime -sign -nodetach -binary -outform DER -signer c -inkey k -in p.plist -out embedded.mobileprovision
+            """
+        let result = try await ProcessRunner.run(executable: URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", script, "sh", app.path])
+        #expect(result.succeeded, "\(result.output)")
+        return app
+    }
+
+    @Test func onlyAFileOfAReasonableSizeIsRead() async throws {
+        let fm = FileManager.default
+        let small = try PropertyListSerialization.data(fromPropertyList: ["Name": "Test"], format: .xml, options: 0)
+        let good = try await app(profile: small)
+        #expect(await ProfileReader.read(appURL: good)?.name == "Test")
+        let huge = try await app(profile: small + Data(repeating: 0x20, count: 4 << 20))
+        #expect(await ProfileReader.read(appURL: huge) == nil)
+        let profile = good.appendingPathComponent("embedded.mobileprovision")
+        try fm.moveItem(at: profile, to: good.appendingPathComponent("real"))
+        try fm.createSymbolicLink(atPath: profile.path, withDestinationPath: "real")
+        #expect(await ProfileReader.read(appURL: good) == nil)
     }
 }
 

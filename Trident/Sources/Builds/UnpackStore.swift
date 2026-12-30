@@ -168,10 +168,10 @@ nonisolated final class UnpackStore: @unchecked Sendable {
         return lstat(url.path, &info) == 0 && info.st_mode & S_IFMT == S_IFDIR && info.st_uid == getuid()
     }
 
-    /// A folder with one of our names, directly in `parent`.
+    /// A folder with one of our names (all but `ipa-<key>` end in a UUID), directly in `parent`.
     private static func isOwnFolder(_ url: URL, in parent: URL, prefixes: [String]) -> Bool {
         let name = url.lastPathComponent
-        return prefixes.contains { name.hasPrefix($0) && name.count > $0.count }
+        return prefixes.contains { name.hasPrefix($0) && ($0 == "ipa-" || UUID(uuidString: String(name.dropFirst($0.count))) != nil) }
             && url.standardizedFileURL.deletingLastPathComponent().path == parent.standardizedFileURL.path
             && isOwnFolder(parent) && isOwnFolder(url)
     }

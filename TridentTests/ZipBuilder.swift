@@ -92,6 +92,14 @@ enum FakeIPA {
         return try! PropertyListSerialization.data(fromPropertyList: dict, format: .xml, options: 0)
     }
 
+    /// Like a real profile: a plist between bytes that are not text. No devices: for the App Store.
+    static func profile(devices: [String]?) -> Data {
+        var dict: [String: Any] = ["Name": "Test"]
+        dict["ProvisionedDevices"] = devices
+        let plist = try! PropertyListSerialization.data(fromPropertyList: dict, format: .xml, options: 0)
+        return Data([0x30, 0x82, 0xFF, 0x04, 0xD8, 0x80]) + plist + Data([0xA0, 0x82, 0x0C, 0xFE])
+    }
+
     /// A complete little app: Info.plist, program, signature, profile.
     static func app(id: String = "com.example.lumen", name: String = "Lumen", build: String = "318", platform: String? = "iphoneos",
                     signed: Bool = true, profile: Bool = true) -> [ZipBuilder.Entry] {

@@ -93,23 +93,26 @@ struct UnpackStoreTests {
         // Inside a leftover session: a link to a folder elsewhere.
         try fm.createSymbolicLink(at: left.appendingPathComponent("ipa-k1/link"), withDestinationURL: precious)
         // Next to it: a session name that is a link, and things that are not Trident's.
-        let link = root.appendingPathComponent("session-link"), file = root.appendingPathComponent("session-file"), other = root.appendingPathComponent("Other")
+        let link = root.appendingPathComponent("session-\(UUID().uuidString)"), file = root.appendingPathComponent("session-\(UUID().uuidString)")
+        let other = root.appendingPathComponent("Other"), notes = root.appendingPathComponent("session-notes")
         try fm.createSymbolicLink(at: link, withDestinationURL: precious)
         try Data().write(to: file)
         try fm.createDirectory(at: other, withIntermediateDirectories: true)
+        try fm.createDirectory(at: notes, withIntermediateDirectories: true)
 
         UnpackStore.removeLeftovers(root: root)
         #expect(!fm.fileExists(atPath: left.path))
         #expect(fm.fileExists(atPath: precious.appendingPathComponent("file").path))
         #expect(fm.fileExists(atPath: link.path) && fm.fileExists(atPath: file.path) && fm.fileExists(atPath: other.path))
+        #expect(fm.fileExists(atPath: notes.path))      // starts like a session, but is not one of ours
     }
 
     @Test func aRootThatIsALinkIsNotUsedOrCleaned() throws {
-        let real = box.appendingPathComponent("real")
-        try fm.createDirectory(at: real.appendingPathComponent("session-old"), withIntermediateDirectories: true)
+        let real = box.appendingPathComponent("real"), old = real.appendingPathComponent("session-\(UUID().uuidString)")
+        try fm.createDirectory(at: old, withIntermediateDirectories: true)
         try fm.createSymbolicLink(at: root, withDestinationURL: real)
         UnpackStore.removeLeftovers(root: root)
-        #expect(fm.fileExists(atPath: real.appendingPathComponent("session-old").path))
+        #expect(fm.fileExists(atPath: old.path))
         #expect(throws: (any Error).self) { try UnpackStore(root: root).makeStaging() }
     }
 

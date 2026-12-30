@@ -33,7 +33,14 @@ extension AppState {
             appendLog("Not an .app bundle: \(url.path)")
             return
         }
-        guard let info = try? AppBundleInfo.read(appURL: url) else {
+        let info: AppBundleInfo
+        do {
+            info = try AppBundleInfo.read(appURL: url)
+        } catch let error as BadBundleID {
+            cancelUnpacking()
+            openFailed(IPAError.badBundleID(error.id), name: url.lastPathComponent, stamp: refusedIPA)
+            return
+        } catch {
             appendLog("Could not read Info.plist of \(url.path); choose a device or simulator build of an iOS app.")
             return
         }
@@ -63,12 +70,19 @@ extension AppState {
         else { appendLog("Switched to \(entry.displayName): no build found.") }
     }
 
-    /// The app's chosen build (or .ipa) when it still exists, else its newest scanned build.
+    /// The app's chosen build (or .ipa) when it still exists, else its best scanned build.
     func bestURL(for entry: AppEntry) -> URL? {
         if let path = entry.preferredPath, FileManager.default.fileExists(atPath: path) {
             return URL(fileURLWithPath: path)
         }
-        return builds(of: entry.id).first?.appURL
+        return bestBuild(of: entry.id)?.appURL
+    }
+
+    /// The build to use or offer when the user did not choose one: the newest. An archive signed
+    /// for the App Store or TestFlight can't be installed, so it comes after all others.
+    func bestBuild(of bundleID: String, platform: BuildPlatform? = nil) -> BuildCandidate? {
+        let builds = builds(of: bundleID).filter { platform == nil || $0.platform == platform }
+        return builds.first { !$0.isForStore } ?? builds.first
     }
 
     /// Scanned builds of one app, newest first.
@@ -133,10 +147,10 @@ extension AppState {
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 
-    /// Sidebar subtitle data for one app: its newest known build.
+    /// Sidebar subtitle data for one app: the build on its page, else its best known build.
     func newestBuild(of entry: AppEntry) -> (url: URL, info: AppBundleInfo)? {
         if entry.id == currentBundleID, let url = appURL, let info = appInfo { return (url, info) }
-        if let build = builds(of: entry.id).first { return (build.appURL, build.info) }
+        if let build = bestBuild(of: entry.id) { return (build.appURL, build.info) }
         if let path = entry.preferredPath, let info = try? AppBundleInfo.read(appURL: URL(fileURLWithPath: path)) {
             return (URL(fileURLWithPath: path), info)
         }
@@ -153,8 +167,9 @@ extension AppState {
     /// Builds of other apps finished after launch join the sidebar (never installed automatically),
     /// except apps the user removed from the list.
     func addNewlyBuiltApps() {
-        for build in recentBuilds where build.buildDate > launchedAt && roster.entry(build.info.bundleIdentifier) == nil
-            && !removedBundleIDs.contains(build.info.bundleIdentifier) {
+        for new in recentBuilds where new.buildDate > launchedAt && roster.entry(new.info.bundleIdentifier) == nil
+            && !removedBundleIDs.contains(new.info.bundleIdentifier) {
+            let build = bestBuild(of: new.info.bundleIdentifier) ?? new
             roster.add(bundleID: build.info.bundleIdentifier, displayName: build.name, path: build.appURL.path, now: Date())
             appendLog("New app in the list: \(build.name) (\(build.appURL.path))")
         }

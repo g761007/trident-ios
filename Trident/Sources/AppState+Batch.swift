@@ -71,7 +71,7 @@ extension AppState {
     func switchBuild(for device: Device) -> BuildCandidate? {
         guard let bundleID = currentBundleID,
               let needed = InstallGate.neededPlatform(for: device, build: appInfo?.platform) else { return nil }
-        return builds(of: bundleID).first { $0.platform == needed }
+        return bestBuild(of: bundleID, platform: needed)
     }
 
     /// "Install Anyway" ticked or unticked for this device × app × current build.

@@ -37,7 +37,8 @@ nonisolated final class ZipArchive {
 
     /// - Parameter maxEntries: more entries than this are refused before they are read.
     init(url: URL, maxEntries: Int) throws {
-        fd = open(url.path, O_RDONLY | O_CLOEXEC)
+        // O_NONBLOCK: opening a named pipe would wait for a writer.
+        fd = open(url.path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)
         guard fd >= 0 else { throw IPAError.unreadable }
         var info = stat()
         guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG else {

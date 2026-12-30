@@ -55,12 +55,14 @@ extension AppState {
 
     /// A newer build of the current app at another path (e.g. Release), offered with "Switch".
     /// Only of the same kind: a newer simulator build never replaces a device build by itself.
+    /// Never an archive signed for the App Store or TestFlight: it can't be installed.
     var newerBuildElsewhere: BuildCandidate? {
         guard let bundleID = currentBundleID, let appURL else { return nil }
         let currentDate = appInfo?.buildDate ?? .distantPast
         let platform = appInfo?.platform ?? .device
         return builds(of: bundleID).first {
             $0.appURL.standardizedFileURL != appURL.standardizedFileURL && $0.buildDate > currentDate && $0.platform == platform
+                && !$0.isForStore
         }
     }
 

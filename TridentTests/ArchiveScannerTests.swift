@@ -12,7 +12,8 @@ struct FakeArchives {
     /// `<root>/<day>/<name>.xcarchive`, finished `age` seconds ago.
     @discardableResult
     func archive(_ name: String, app: String? = "Lumen", id: String = "com.example.lumen", build: String = "318", day: String? = "2026-01-02",
-                 age: TimeInterval = 600, platform: String = "iphoneos", isMac: Bool = false, hasInfo: Bool = true, signed: Bool = true) throws -> URL {
+                 age: TimeInterval = 600, platform: String = "iphoneos", isMac: Bool = false, hasInfo: Bool = true, signed: Bool = true,
+                 profile: Data? = nil) throws -> URL {
         let fm = FileManager.default
         let date = now.addingTimeInterval(-age)
         let archive = (day.map { root.appendingPathComponent($0) } ?? root).appendingPathComponent("\(name).xcarchive")
@@ -25,6 +26,7 @@ struct FakeArchives {
             try FakeIPA.plist(id: id, name: app, build: build, platform: platform).write(to: contents.appendingPathComponent("Info.plist"))
             let resources = contents.appendingPathComponent("_CodeSignature/CodeResources")
             if signed { try Data().write(to: resources); touched.append(resources) }
+            try profile?.write(to: url.appendingPathComponent("embedded.mobileprovision"))
             touched.append(url)
         }
         if hasInfo {
@@ -89,6 +91,15 @@ struct ArchiveScannerTests {
         try archives.archive("Lumen", age: 1)
         #expect(archives.scan() == .init(builds: [], hasUnsettled: true))
         #expect(archives.scan(later: 10).builds.map(\.name) == ["Lumen"])
+    }
+
+    @Test func archivesForTheAppStoreAreMarked() throws {
+        let archives = try FakeArchives()
+        try archives.archive("Store", build: "3", age: 100, profile: FakeIPA.profile(devices: nil))
+        try archives.archive("Ad Hoc", build: "2", age: 200, profile: FakeIPA.profile(devices: ["A"]))
+        try archives.archive("No profile", build: "1", age: 300)
+        let builds = archives.scan().builds
+        #expect(builds.map(\.info.build) == ["3", "2", "1"] && builds.map(\.isForStore) == [true, false, false])
     }
 
     @Test func theLocationSetInXcodeComesFirstWhenItIsAbsolute() {

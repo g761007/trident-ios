@@ -1357,12 +1357,32 @@
         }
       }
     },
+    "It holds a simulator build. Trident opens .ipa files for devices only; to install on a simulator, drop the .app of the simulator build instead." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裡面是模擬器版的 App。Trident 只收給實機用的 .ipa；要裝到模擬器，請改拖模擬器版的 .app。"
+          }
+        }
+      }
+    },
     "It now holds another app (%@). Drop it on the window to use it." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個檔案現在是另一個 App（%@）。要用它就拖進視窗。"
+          }
+        }
+      }
+    },
+    "Its bundle identifier (%@) is not valid: only letters, digits, hyphens and periods are allowed, and it can't start with a hyphen." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的 bundle identifier（%@）不合規定：只能用英文字母、數字、連字號和句點，而且不能以連字號開頭。"
           }
         }
       }

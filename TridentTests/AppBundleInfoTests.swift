@@ -34,6 +34,39 @@ struct AppBundleInfoTests {
         #expect(throws: (any Error).self) { try AppBundleInfo.read(appURL: URL(fileURLWithPath: "/nonexistent/X.app")) }
     }
 
+    /// An identifier becomes an argument of `devicectl` and `simctl`, where "-" starts an option.
+    @Test(arguments: ["--json-output=/tmp/x", "-x", "com.example/demo", "com.example demo", "com.example.\u{202E}demo", "com.例.demo", "com.example\n",
+                      String(repeating: "a", count: 256)])
+    func anIdentifierWithOtherCharactersIsRefused(id: String) throws {
+        let app = try makeApp(["CFBundleIdentifier": id])
+        #expect(throws: BadBundleID.self) { try AppBundleInfo.read(appURL: app) }
+    }
+
+    @Test(arguments: ["com.example.Demo-2", "x", "9.a-b."])
+    func ordinaryIdentifiersAreKeptAsTheyAre(id: String) throws {
+        #expect(try AppBundleInfo.read(appURL: makeApp(["CFBundleIdentifier": id])).bundleIdentifier == id)
+    }
+
+    /// Names are shown everywhere and saved: no line breaks, nothing that turns the text around.
+    @Test func namesAreCleanedAndShortened() throws {
+        func name(_ text: String, _ key: String = "CFBundleDisplayName") throws -> String? {
+            try AppBundleInfo.read(appURL: makeApp(["CFBundleIdentifier": "x", key: text])).displayName
+        }
+        #expect(try name("Lu\u{202E}m\nen\u{2066}\u{200F}\u{7}\u{2028}") == "Lumen")
+        #expect(try name(String(repeating: "a", count: 5_000))?.count == 100)
+        #expect(try name("e" + String(repeating: "\u{301}", count: 5_000))?.unicodeScalars.count == 100)
+        #expect(try name("你好 👨‍👩‍👧 Café") == "你好 👨‍👩‍👧 Café")
+        #expect(try name("\u{202E}\n") == nil)
+        let info = try AppBundleInfo.read(appURL: makeApp(["CFBundleIdentifier": "x", "CFBundleShortVersionString": "1.\n0", "CFBundleVersion": String(repeating: "7", count: 5_000)]))
+        #expect(info.version == "1.0" && info.build?.count == 100)
+    }
+
+    @Test func aHugeInfoPlistIsNotRead() throws {
+        #expect(throws: SmallFile.TooLarge.self) {
+            try AppBundleInfo.read(appURL: makeApp(["CFBundleIdentifier": "x", "Padding": String(repeating: "a", count: 4 << 20)]))
+        }
+    }
+
     @Test func readsVersionMinimumOSAndDeviceFamilies() throws {
         let app = try makeApp([
             "CFBundleIdentifier": "com.example.demo",

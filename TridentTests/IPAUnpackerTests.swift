@@ -128,6 +128,33 @@ struct IPAUnpackerTests {
         #expect(!FileManager.default.fileExists(atPath: "/private/tmp/trident-evil"))
     }
 
+    /// A combining character next to a "/" makes one `Character` of both, and a check of characters
+    /// then misses the separator the system sees.
+    @Test(arguments: ["Payload/Lumen.app/../\u{301}evil", "Payload/Lumen.app/a\u{600}/../evil", "../\u{301}evil",
+                      "Payload/Lumen.app/a\u{600}/../\u{301}evil", "Payload\u{600}/../Payload/Lumen.app/evil",
+                      "Payload/\u{301}Lumen.app/evil", "Payload/Lumen.app/a/\u{301}evil"])
+    func aSeparatorHiddenByACombiningCharacterIsRefused(path: String) throws {
+        #expect(throws: IPAError.unsafePath(path)) { try unpack(FakeIPA.app() + [.file(path)]) }
+        try expectNothingOutside()
+        #expect(try FileManager.default.contentsOfDirectory(atPath: out.path).isEmpty)   // refused before writing
+    }
+
+    /// Used to end the program: one call per folder. Runs with a large stack, so that without the
+    /// check this fails instead of stopping all tests.
+    @Test func aPathOfThousandsOfFoldersIsRefused() async throws {
+        let path = "Payload/Lumen.app/" + String(repeating: "a/", count: 5_000) + "x"
+        let ipa = try FakeIPA.write(FakeIPA.app() + [.file(path)], to: box.appendingPathComponent("test.ipa"))
+        let error: Error? = await withCheckedContinuation { continuation in
+            let thread = Thread { [out] in
+                do { _ = try IPAUnpacker.unpack(ipa, into: out); continuation.resume(returning: nil) } catch { continuation.resume(returning: error) }
+            }
+            thread.stackSize = 512 << 20
+            thread.start()
+        }
+        #expect(error as? IPAError == .unsafePath(path))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: out.path).isEmpty)
+    }
+
     @Test(arguments: ["/private/tmp", "../../..", "../../../test.ipa", "a/../../../..", "missing", "self", ""])
     func aLinkThatEndsOutsideTheAppIsRefused(target: String) throws {
         #expect(throws: IPAError.unsafeLink("Payload/Lumen.app/self")) {
@@ -217,6 +244,53 @@ struct IPAUnpackerTests {
         #expect(throws: IPAError.tooLarge) { try unpack(FakeIPA.app(), limits: limits) }
     }
 
+    /// Folders the zip does not list are made too, so they count.
+    @Test func foldersThatAreNotListedCount() throws {
+        let deep = (0..<4).map { ZipBuilder.Entry.file("Payload/Lumen.app/\($0)/" + String(repeating: "a/", count: 30) + "x") }
+        var limits = IPAUnpacker.Limits()
+        limits.entries = 100
+        #expect(throws: IPAError.tooLarge) { try unpack(FakeIPA.app() + deep, limits: limits) }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: out.path).isEmpty)
+        // Listed folders do not count twice.
+        limits.entries = FakeIPA.app().count
+        try unpack(FakeIPA.app(), limits: limits)
+    }
+
+    /// Both are read whole; the real ones are far smaller than the limit of 4 MB.
+    @Test(arguments: ["Info.plist", "embedded.mobileprovision"])
+    func aHugeInfoPlistOrProfileIsRefused(name: String) throws {
+        var entries = FakeIPA.app()
+        let i = try #require(entries.firstIndex { $0.name.hasSuffix("/" + name) })
+        entries[i].data += Data(repeating: 0x20, count: 4 << 20)
+        entries[i].compress = true
+        #expect(throws: IPAError.tooLarge) { try unpack(entries) }
+    }
+
+    /// The size of a link says nothing about the file it leads to.
+    @Test func aProfileThatIsALinkIsRefused() throws {
+        let entries = FakeIPA.app(profile: false) + [.file("Payload/Lumen.app/real"), .link("Payload/Lumen.app/embedded.mobileprovision", to: "real")]
+        #expect(throws: IPAError.unsupported) { try unpack(entries) }
+    }
+
+    /// Opening a named pipe waits for a writer. Without `O_NONBLOCK` this fails after 5 seconds
+    /// and then lets the open call end.
+    @Test func aNamedPipeIsRefusedAtOnce() async throws {
+        let pipe = box.appendingPathComponent("test.ipa")
+        #expect(mkfifo(pipe.path, 0o600) == 0)
+        let done = DispatchSemaphore(value: 0)
+        let result = Task.detached { [out] in
+            defer { done.signal() }
+            return Result { try IPAUnpacker.unpack(pipe, into: out) }
+        }
+        let inTime = await withCheckedContinuation { continuation in
+            DispatchQueue.global().async { continuation.resume(returning: done.wait(timeout: .now() + 5) == .success) }
+        }
+        #expect(inTime)
+        if !inTime { close(open(pipe.path, O_RDWR | O_NONBLOCK)) }
+        let outcome = await result.value
+        #expect(throws: IPAError.unreadable) { try outcome.get() }
+    }
+
     // MARK: Damaged files
 
     @Test func aCutOffOrForeignFileIsDamaged() throws {
@@ -284,8 +358,25 @@ struct IPAUnpackerTests {
         #expect(throws: IPAError.notSigned) { try unpack(FakeIPA.app(signed: false)) }
         try reset()
         #expect(throws: IPAError.noProfile) { try unpack(FakeIPA.app(profile: false)) }
+    }
+
+    /// A simulator app is a program that runs on this Mac, so it is not taken from a file that may
+    /// come from anywhere. One that does not say what it is for could be one.
+    @Test func onlyAppsForDevicesAreTaken() throws {
+        #expect(throws: IPAError.simulatorApp) { try unpack(FakeIPA.app(platform: "iphonesimulator", profile: false)) }
         try reset()
-        try unpack(FakeIPA.app(platform: "iphonesimulator", profile: false))   // a simulator needs none
+        #expect(throws: IPAError.notAnIOSApp) { try unpack(FakeIPA.app(platform: nil)) }
+    }
+
+    @Test func aBundleIDThatIsNotOneIsRefused() throws {
+        #expect(throws: IPAError.badBundleID("--json-output=/tmp/x")) { try unpack(FakeIPA.app(id: "--json-output=/tmp/x")) }
+    }
+
+    /// Some tools list no folders. The app must not look as if it were still being written.
+    @Test func anAppWithoutFolderEntriesIsReadyAtOnce() throws {
+        let ipa = try FakeIPA.write(FakeIPA.app().filter { !$0.name.hasSuffix("/") }, to: box.appendingPathComponent("test.ipa"))
+        let app = try IPAUnpacker.unpack(ipa, into: out, now: Date().addingTimeInterval(-BuildScanner.settleTime))
+        #expect(RetryRules.read(appURL: app) != .unreadable)
     }
 
     private func reset() throws {
@@ -295,6 +386,17 @@ struct IPAUnpackerTests {
 
     @Test func cancellingStopsIt() async throws {
         let ipa = try FakeIPA.write(FakeIPA.app(), to: box.appendingPathComponent("test.ipa"))
+        let task = Task.detached { [out] in
+            while !Task.isCancelled { await Task.yield() }
+            return try IPAUnpacker.unpack(ipa, into: out)
+        }
+        task.cancel()
+        await #expect(throws: CancellationError.self) { try await task.value }
+    }
+
+    /// Cancel also counts while the paths are being checked, before anything is written.
+    @Test func cancellingStopsTheChecks() async throws {
+        let ipa = try FakeIPA.write(FakeIPA.app() + [.file("../evil")], to: box.appendingPathComponent("test.ipa"))
         let task = Task.detached { [out] in
             while !Task.isCancelled { await Task.yield() }
             return try IPAUnpacker.unpack(ipa, into: out)

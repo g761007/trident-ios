@@ -15,6 +15,9 @@ nonisolated struct BuildCandidate: Identifiable, Equatable, Sendable {
     /// `<Config>-iphonesimulator`; "Archive" for an archive.
     let configuration: String
     let projectName: String
+    /// An archive signed for the App Store or TestFlight, which can't be installed directly. It is
+    /// listed, but never suggested or chosen by itself while there is another build.
+    var isForStore = false
 
     var id: String { appURL.path }
     /// Device or simulator build (Info.plist first, then the folder name).
@@ -89,6 +92,10 @@ nonisolated enum BuildScanner {
             let key = build.info.bundleIdentifier + "|" + (build.isArchive ? "archive" : build.platform.rawValue)
             kept[key, default: 0] += 1
             return kept[key]! <= limit
+        }
+        // Only for the few that are listed.
+        for i in result.builds.indices where result.builds[i].isArchive {
+            result.builds[i].isForStore = ProfileReader.isForStore(appURL: result.builds[i].appURL)
         }
         return result
     }

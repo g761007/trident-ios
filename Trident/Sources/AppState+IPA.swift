@@ -42,10 +42,10 @@ extension AppState {
         return appURL
     }
 
-    /// The .ipa the current app's page shows or would show, while the file exists.
+    /// The .ipa the user chose for the current app, while the file exists. The page may show
+    /// another build: one that took its place while the file was gone.
     private var currentIPA: URL? {
         guard let path = currentEntry?.preferredPath, URL(fileURLWithPath: path).isIPA,
-              appURL == nil || appURL == unpackedIPA?.appURL,
               FileManager.default.fileExists(atPath: path) else { return nil }
         return URL(fileURLWithPath: path)
     }
@@ -60,7 +60,7 @@ extension AppState {
         cancelUnpacking()
         let name = url.lastPathComponent
         guard let stamp = IPAStamp(url) else {
-            ipaFailed(IPAError.unreadable, name: name, stamp: nil)
+            openFailed(IPAError.unreadable, name: name, stamp: nil)
             return
         }
         if let app = unpackStore.app(key: stamp.key), let info = try? AppBundleInfo.read(appURL: app) {
@@ -81,6 +81,7 @@ extension AppState {
             }
         }
         unpackTask = Task {
+            var read: IPAStamp?     // the version of the file that was unpacked or refused
             do {
                 let result = try await Self.unpack(url, store: store, report: report)
                 guard unpackID == id else {
@@ -88,6 +89,7 @@ extension AppState {
                     return
                 }
                 unpackID = nil
+                read = result.stamp
                 let folder = try store.keep(result.staging, key: result.stamp.key)
                 let app = folder.appendingPathComponent("Payload/\(result.app.lastPathComponent)")
                 ipaStatus = nil
@@ -96,10 +98,17 @@ extension AppState {
             } catch {
                 guard unpackID == id || unpackID == nil && !Task.isCancelled else { return }
                 unpackID = nil
-                // A file that is still changing may be tried again by itself.
-                ipaFailed(error, name: name, stamp: error as? IPAError == .changedWhileReading ? nil : IPAStamp(url))
+                let refusal = error as? Refusal
+                // Without a stamp (the file was still changing) it may be tried again by itself.
+                openFailed(refusal?.reason ?? error, name: name, stamp: refusal?.stamp ?? read)
             }
         }
+    }
+
+    /// What is wrong with one version of an .ipa.
+    private struct Refusal: Error {
+        var reason: Error
+        var stamp: IPAStamp
     }
 
     /// Runs off the main thread. On an error, or when the calling task is cancelled, nothing is left behind.
@@ -127,7 +136,10 @@ extension AppState {
                 return (staging, app, stamp)
             } catch {
                 store.discard(staging)
-                throw error
+                try Task.checkCancellation()
+                // Half of the old file and half of a new one look damaged; the new one may be fine.
+                guard IPAStamp(url) == stamp else { throw IPAError.changedWhileReading }
+                throw Refusal(reason: error, stamp: stamp)
             }
         }
         return try await withTaskCancellationHandler { try await work.value } onCancel: { work.cancel() }
@@ -137,7 +149,7 @@ extension AppState {
     private func show(_ unpacked: UnpackedIPA, info: AppBundleInfo, source: String, expecting bundleID: String?) {
         let name = info.displayName ?? unpacked.appURL.deletingPathExtension().lastPathComponent
         if let bundleID, bundleID != info.bundleIdentifier {
-            ipaFailed(IPAError.otherApp(name), name: unpacked.ipaURL.lastPathComponent, stamp: unpacked.stamp)
+            openFailed(IPAError.otherApp(name), name: unpacked.ipaURL.lastPathComponent, stamp: unpacked.stamp)
             releaseUnpackedApps()
             return
         }
@@ -153,7 +165,8 @@ extension AppState {
         appendLog("Selected App (\(source)): \(unpacked.ipaURL.path)")
     }
 
-    private func ipaFailed(_ error: Error, name: String, stamp: IPAStamp?) {
+    /// Says in the strip why a file was not opened.
+    func openFailed(_ error: Error, name: String, stamp: IPAStamp?) {
         refusedIPA = stamp
         let message = (error as? IPAError)?.message ?? error.localizedDescription
         ipaStatus = .failed(name: name, message: message)
@@ -202,6 +215,8 @@ extension AppState {
         guard let ipa = currentIPA, let stamp = IPAStamp(ipa) else { return false }
         if let unpackedIPA, unpackedIPA.appURL == appURL, unpackedIPA.stamp == stamp,
            FileManager.default.fileExists(atPath: unpackedIPA.appURL.path) { return false }
+        // Another build is on the page: it stays usable when the .ipa can't be opened.
+        if appURL != nil, appURL != unpackedIPA?.appURL, stamp == refusedIPA { return false }
         if force || stamp != refusedIPA {
             openIPA(ipa, source: "file changed", expecting: currentBundleID)
         }

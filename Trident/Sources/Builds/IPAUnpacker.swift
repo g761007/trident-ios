@@ -21,6 +21,8 @@ nonisolated enum IPAError: Error, Equatable, Sendable {
     case noApp
     case severalApps(Int)
     case notAnIOSApp
+    case simulatorApp
+    case badBundleID(String)
     case notSigned
     case noProfile
     /// The .ipa an app in the list points to now holds a different app.
@@ -40,6 +42,8 @@ nonisolated enum IPAError: Error, Equatable, Sendable {
         case .noApp: String(localized: "There is no app in it (nothing ending in .app in its Payload folder).")
         case .severalApps(let count): String(localized: "It holds \(count) apps; an .ipa must hold exactly one.")
         case .notAnIOSApp: String(localized: "It does not hold an iOS app.")
+        case .simulatorApp: String(localized: "It holds a simulator build. Trident opens .ipa files for devices only; to install on a simulator, drop the .app of the simulator build instead.")
+        case .badBundleID(let id): String(localized: "Its bundle identifier (\(AppBundleInfo.cleaned(id) ?? "")) is not valid: only letters, digits, hyphens and periods are allowed, and it can't start with a hyphen.")
         case .notSigned: String(localized: "The app in it is not signed. Export it again with signing.")
         case .noProfile: String(localized: "The app in it has no provisioning profile, as in an App Store download, so it can't be installed directly. Export it for Release Testing (Ad Hoc) or Debugging (Development).")
         case .otherApp(let name): String(localized: "It now holds another app (\(name)). Drop it on the window to use it.")
@@ -103,7 +107,7 @@ nonisolated enum IPAUnpacker {
     static func unpack(_ ipa: URL, into folder: URL, limits: Limits = Limits(), now: Date = Date(),
                        progress: (Double) -> Void = { _ in }) throws -> URL {
         let zip = try ZipArchive(url: ipa, maxEntries: limits.entries)
-        let (appName, items) = try plan(zip.entries)
+        let (appName, items) = try plan(zip.entries, limits: limits)
         let total = try totalSize(of: items, archiveSize: zip.fileSize, limits: limits)
         let capacity = try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage
         if let capacity, capacity >= 0, UInt64(capacity) < total + 100 << 20 { throw IPAError.notEnoughSpace }
@@ -119,16 +123,25 @@ nonisolated enum IPAUnpacker {
 
     /// Checks every path and picks the entries of the one app. The rest (Symbols, SwiftSupport…)
     /// is not needed to install and is not written.
-    private static func plan(_ entries: [ZipArchive.Entry]) throws -> (app: String, items: [Item]) {
+    private static func plan(_ entries: [ZipArchive.Entry], limits: Limits) throws -> (app: String, items: [Item]) {
         var items: [Item] = []
         for entry in entries {
+            try Task.checkCancellation()
+            // No system call takes a longer path. The checks below split at the byte "/", like the
+            // system. Swift and Foundation work with characters, and a combining character next to
+            // a "/" makes one character of both: a name no app has, and one the two sides would
+            // read differently.
+            guard entry.path.utf8.count < Int(PATH_MAX),
+                  entry.path.utf8.count(where: { $0 == slash }) == entry.path.count(where: { $0 == "/" }) else {
+                throw IPAError.unsafePath(entry.path)
+            }
             var path = entry.path
             var kind = Kind.file
             if path.hasSuffix("/") {
                 path.removeLast()
                 kind = .folder
             }
-            let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+            let parts = components(path)
             guard !path.isEmpty, !path.utf8.contains(0), !parts.contains(where: { ["", ".", ".."].contains($0) }) else {
                 throw IPAError.unsafePath(entry.path)
             }
@@ -143,7 +156,7 @@ nonisolated enum IPAUnpacker {
 
         // Hidden names are leftovers of the Mac that made the zip ("._Lumen.app").
         let apps = Set(items.compactMap { item -> Substring? in
-            let parts = item.path.split(separator: "/")
+            let parts = components(item.path)
             guard parts.count >= 2, parts[0] == "Payload", parts[1].lowercased().hasSuffix(".app"), !parts[1].hasPrefix(".") else { return nil }
             return parts[1]
         })
@@ -164,16 +177,31 @@ nonisolated enum IPAUnpacker {
         for item in items {
             guard kinds.updateValue(item.kind, forKey: diskKey(item.path)) == nil else { throw IPAError.damaged }
         }
+        // Folders that are only named in a path are made as well, so they count as entries.
+        var parents: Set<String> = []
+        var count = items.count
         for item in items {
+            try Task.checkCancellation()
             var parent = diskKey(item.path)
-            while let slash = parent.lastIndex(of: "/") {
-                parent = String(parent[..<slash])
-                if let kind = kinds[parent], kind != .folder {
-                    throw kind == .link ? IPAError.unsafeLink(item.path) : IPAError.damaged
+            while let end = parent.utf8.lastIndex(of: slash) {
+                parent = String(parent[..<end])
+                guard parents.insert(parent).inserted else { break }    // seen, and all above it
+                if let kind = kinds[parent] {
+                    guard kind == .folder else { throw kind == .link ? IPAError.unsafeLink(item.path) : IPAError.damaged }
+                } else {
+                    count += 1
+                    guard count <= limits.entries else { throw IPAError.tooLarge }
                 }
             }
         }
         return (String(app), items)
+    }
+
+    private static let slash = UInt8(ascii: "/")
+
+    /// The parts of a path the way the system sees them.
+    private static func components(_ path: String) -> [Substring] {
+        path.utf8.split(separator: slash, omittingEmptySubsequences: false).map { Substring($0) }
     }
 
     private static func diskKey(_ path: String) -> String {
@@ -200,6 +228,7 @@ nonisolated enum IPAUnpacker {
         var made: Set<String> = []
         func makeFolder(_ path: String) throws {
             guard !path.isEmpty, !made.contains(path) else { return }
+            try Task.checkCancellation()
             try makeFolder((path as NSString).deletingLastPathComponent)
             guard mkdir(folder.appendingPathComponent(path).path, 0o700) == 0 else { throw failure(path) }
             made.insert(path)
@@ -244,13 +273,15 @@ nonisolated enum IPAUnpacker {
         }
 
         // Last, and from the inside out: writing into a folder changes its date.
-        for item in items.filter({ $0.kind == .folder }).sorted(by: { $0.path.utf8.count > $1.path.utf8.count }) {
-            let fd = open(folder.appendingPathComponent(item.path).path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-            guard fd >= 0 else { throw failure(item.path) }
+        // Folders the zip does not list too, or the app would look as if it were still being written.
+        let listed = Dictionary(items.filter { $0.kind == .folder }.map { ($0.path, $0.entry) }, uniquingKeysWith: { first, _ in first })
+        for path in made.sorted(by: { $0.utf8.count > $1.utf8.count }) {
+            let fd = open(folder.appendingPathComponent(path).path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            guard fd >= 0 else { throw failure(path) }
             defer { close(fd) }
             // Always open to the user, or the folder could not be deleted later.
-            fchmod(fd, item.entry.mode.map { mode_t($0) & 0o777 | 0o700 } ?? 0o755)
-            setTime(fd, item.entry.modified, now: now)
+            fchmod(fd, listed[path]?.mode.map { mode_t($0) & 0o777 | 0o700 } ?? 0o755)
+            setTime(fd, listed[path]?.modified, now: now)
         }
     }
 
@@ -270,8 +301,7 @@ nonisolated enum IPAUnpacker {
     }
 
     private static func setTime(_ fd: Int32, _ date: Date?, now: Date) {
-        guard let date else { return }
-        let time = timeval(tv_sec: Int(min(date, now).timeIntervalSince1970.rounded(.down)), tv_usec: 0)
+        let time = timeval(tv_sec: Int(min(date ?? now, now).timeIntervalSince1970.rounded(.down)), tv_usec: 0)
         futimes(fd, [time, time])
     }
 
@@ -305,19 +335,35 @@ nonisolated enum IPAUnpacker {
     }
 
     private static func checkApp(_ app: URL) throws {
-        guard let info = try? AppBundleInfo.read(appURL: app),
-              let data = try? Data(contentsOf: app.appendingPathComponent("Info.plist")),
+        let info: AppBundleInfo
+        do {
+            info = try AppBundleInfo.read(appURL: app)
+        } catch let error as BadBundleID {
+            throw IPAError.badBundleID(error.id)
+        } catch is SmallFile.TooLarge {
+            throw IPAError.tooLarge
+        } catch {
+            throw IPAError.notAnIOSApp
+        }
+        // A simulator app runs on this Mac as the user, without the check macOS makes for a download.
+        guard info.platform != .simulator else { throw IPAError.simulatorApp }
+        // An app that names no platform is refused too: it would be allowed on simulators.
+        guard info.platform == .device,
+              let data = try? SmallFile.read(app.appendingPathComponent("Info.plist")),
               let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-              // A platform that is named and is not iOS (tvOS, watchOS…).
-              info.platform != nil || (plist["DTPlatformName"] == nil && plist["CFBundleSupportedPlatforms"] == nil),
               let executable = plist["CFBundleExecutable"] as? String, !executable.isEmpty, !executable.contains("/"),
               (try? app.appendingPathComponent(executable).resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else {
             throw IPAError.notAnIOSApp
         }
         guard info.buildDate != nil else { throw IPAError.notSigned }
-        if info.platform != .simulator,
-           !FileManager.default.fileExists(atPath: app.appendingPathComponent("embedded.mobileprovision").path) {
+        do {
+            _ = try SmallFile.read(app.appendingPathComponent(ProfileReader.fileName), followsLinks: false)
+        } catch is SmallFile.TooLarge {
+            throw IPAError.tooLarge
+        } catch CocoaError.fileReadNoSuchFile {
             throw IPAError.noProfile
+        } catch {
+            throw IPAError.unsupported     // a link
         }
     }
 }
