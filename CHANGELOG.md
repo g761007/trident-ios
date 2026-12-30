@@ -8,6 +8,10 @@ GitHub release dates. The full notes for each version are in
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-30
+
+Build 7. [Release notes](docs/release-notes/1.5.0.md).
+
 ### Added
 
 - Xcode archives are listed with the other builds of an app, marked *Archive* with their date. The location set in Xcode is used, and a new archive shows up by itself. Archives have their own limit of three per app, so they and DerivedData builds never push each other out.
@@ -136,7 +140,8 @@ Released as AppDeployX 1.1.0, build 2. [Release notes](docs/release-notes/1.1.0.
 AppDeployX 1.0 has no tag, GitHub release or release notes. The app's first commit
 (2025-11-19) has version 1.0 (build 1) and installs `.app` bundles with `ios-deploy` over USB.
 
-[Unreleased]: https://github.com/g761007/trident-ios/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/g761007/trident-ios/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/g761007/trident-ios/releases/tag/v1.5.0
 [1.4.1]: https://github.com/g761007/trident-ios/releases/tag/v1.4.1
 [1.4.0]: https://github.com/g761007/trident-ios/releases/tag/v1.4.0
 [1.3.0]: https://github.com/g761007/trident-ios/releases/tag/v1.3.0
