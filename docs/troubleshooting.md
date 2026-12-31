@@ -6,7 +6,9 @@ When an install fails, the row says what went wrong and what to do; the full too
 |---------|------------|
 | *&lt;device&gt; doesn't trust this Mac* | Unlock the device, tap **Trust** when asked (or pair it in Xcode > Devices and Simulators), then refresh (⇧⌘R). |
 | *Developer Mode is off on &lt;device&gt;* | Turn it on in Settings > Privacy & Security > Developer Mode, restart the device, then try again. |
-| *This build's provisioning profile doesn't include &lt;device&gt;* | Add the device to the profile and rebuild, or use a build whose profile includes it. |
+| *This build's provisioning profile doesn't include &lt;device&gt;* | Add the device to the profile and rebuild, or use a build whose profile includes it. See the next row. |
+| *&lt;device&gt; is not in the app's provisioning profile* (orange tag, before installing) | Click the tag, then **Register This Device…**: it copies the device ID and opens Apple's registration page. After registering, update the profile (Xcode does it with automatic signing) and build again. Registering needs the Account Holder or Admin role; otherwise right-click the device, choose **Copy Name and ID** and send it to someone who has it. |
+| *A profile already includes this device: build again* (orange tag) | The build still has the old profile inside, but a newer one on this Mac includes the device. Build again in Xcode. With manual signing, choose that profile first. |
 | *&lt;device&gt; is locked* | Unlock the device and try again. |
 | *The provisioning profile or signing certificate has expired* | Renew the profile or certificate, rebuild, then try again. |
 | *Not enough storage on &lt;device&gt;* | Free up space on the device and try again. |

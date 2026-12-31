@@ -1,6 +1,6 @@
 # Using Trident
 
-This page covers the everyday workflow: apps, devices, installing, results, keyboard shortcuts, Wi-Fi devices, iOS Simulators and where Trident looks for builds. Back to the [README](../README.md).
+This page covers the everyday workflow: apps, devices, installing, results, device IDs, keyboard shortcuts, Wi-Fi devices, iOS Simulators and where Trident looks for builds. Back to the [README](../README.md).
 
 ## How to use
 
@@ -22,6 +22,24 @@ Nothing is ever installed automatically.
 - **On device:** each row shows what Trident last installed on that device ("On device: Lumen (317) · yesterday").
 - **Accessibility:** VoiceOver labels, and announcements when the target changes.
 - **Language:** the interface is in English and Traditional Chinese.
+
+## Device IDs and registration
+
+Right-click a device in the table or in the sidebar:
+
+- **Copy Device ID** copies its UDID, also for a device that is not connected now. A simulator has this item only.
+- **Copy Name and ID** copies both on one line, for the person who manages your developer account.
+- **Copy for Apple Registration** and **Export for Apple Registration…** give the tab-separated text Apple takes under *Register multiple devices* (device ID, name and platform, with a header row). On a checked device they cover every checked device, and the menu says how many; on an unchecked one, that device only. Simulators are left out.
+- **Open Apple's Registration Page** opens the page in your browser. Trident never signs in and registers nothing by itself.
+- **Device Info…** shows the model, iOS version and ID, and what the provisioning profile of each app in the list says: whether it includes this device, and until when it is valid. It looks at the build the sidebar shows. An `.ipa` can only be read while its app is chosen.
+
+**When a device is not in the profile,** click its orange tag. **Register This Device…** copies the ID and opens Apple's page: paste it there. If several devices are missing, you can export them all to one file. After registering, update the provisioning profile and build again.
+
+**When a new profile includes the device,** the tag changes to *A profile already includes this device: build again*. Trident reads the profiles Xcode keeps on this Mac (it never changes or downloads them) and says so only for a valid profile of the same app, team and kind (development or distribution) as the build. It can't tell whether the next build will install: with manual signing, for example, you have to choose that profile in Xcode first.
+
+**Deploy ▸ Check Device IDs…** takes IDs you paste and says whether each has the form of a device ID, whether the current app's profile includes it, and whether Trident knows the device. Trident never reads the clipboard by itself.
+
+Device IDs are not written to Trident's own log lines. The output of Apple's tools, which the log also shows, can contain them.
 
 ## Keyboard shortcuts
 
