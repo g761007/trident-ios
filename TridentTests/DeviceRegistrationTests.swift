@@ -37,6 +37,8 @@ struct DeviceRegistrationTests {
         ("Test\u{0}\u{202E} A", "Test A"),
         ("測試機 A 🍎", "測試機 A 🍎"),
         ("\t\n", "Device"),
+        ("\u{200B}\u{2060} \u{200D}", "Device"),
+        (String(repeating: "A", count: 5_000), String(repeating: "A", count: 100)),
     ])
     func aNameNeverStartsANewColumnOrRow(name: String, expected: String) throws {
         let device = try #require(RegistrableDevice(id: Self.newID, name: name, isSimulator: false))
@@ -112,13 +114,14 @@ final class DeviceRegistrationActionTests {
 
     @Test func onlyDevicesTheProfileMissesAreOffered() {
         state.selection = TargetSelection(checked: [offline], basis: .none)
-        #expect(state.devicesMissingFromProfile.isEmpty)        // no profile read
+        #expect(state.devicesMissingFromProfile(clicked: b).isEmpty)        // no profile read
         state.appProfile = ProvisioningProfile(provisionedDevices: [a])
-        #expect(state.devicesMissingFromProfile.map(\.id) == [b, offline])
+        #expect(state.devicesMissingFromProfile(clicked: offline).map(\.id) == [offline])     // b is not checked
+        #expect(state.devicesMissingFromProfile(clicked: b).map(\.id) == [b, offline])        // b was clicked
         #expect(!state.canRegister(a) && state.canRegister(b))
         // Expired: a new profile is needed first, the orange tag says so.
         state.appProfile?.expirationDate = .distantPast
-        #expect(state.devicesMissingFromProfile.isEmpty)
+        #expect(state.devicesMissingFromProfile(clicked: b).isEmpty)
     }
 
     @Test func exportingWritesTheChosenFileOnly() throws {

@@ -21,11 +21,11 @@ nonisolated struct RegistrableDevice: Equatable, Sendable {
     /// "Test A: 00000000-000000000000000A", for the person who manages the account.
     var nameAndID: String { "\(name): \(id)" }
 
-    /// A tab or a line break would start a new column or row in Apple's file.
+    /// A tab or a line break would start a new column or row in Apple's file. At most 100 characters;
+    /// "Device" when nothing can be seen of the name.
     static func singleLine(_ name: String) -> String {
         let words = name.split { $0.isWhitespace || $0.isNewline }.map { AppBundleInfo.visible(String($0)) }
-        let line = words.filter { !$0.isEmpty }.joined(separator: " ")
-        return line.isEmpty ? "Device" : line
+        return AppBundleInfo.cleaned(words.filter { !$0.isEmpty }.joined(separator: " ")) ?? "Device"
     }
 }
 

@@ -33,11 +33,11 @@ Right-click a device in the table or in the sidebar:
 - **Open Apple's Registration Page** opens the page in your browser. Trident never signs in and registers nothing by itself.
 - **Device Info…** shows the model, iOS version and ID, and what the provisioning profile of each app in the list says: whether it includes this device, and until when it is valid. It looks at the build the sidebar shows. An `.ipa` can only be read while its app is chosen.
 
-**When a device is not in the profile,** click its orange tag. **Register This Device…** copies the ID and opens Apple's page: paste it there. If several devices are missing, you can export them all to one file. After registering, update the provisioning profile and build again.
+**When a device is not in the profile,** click its orange tag. **Register This Device…** copies the ID and opens Apple's page: paste it there. If checked devices are missing too, **Export These … Devices…** puts them and the one you clicked into one file, to be uploaded on the same site under *Register Multiple Devices*. Devices that are not checked are left out, because every registered device uses up one of the places in your account. After registering, update the provisioning profile and build again.
 
 **When a new profile includes the device,** the tag changes to *A profile already includes this device: build again*. Trident reads the profiles Xcode keeps on this Mac (it never changes or downloads them) and says so only for a valid profile that is newer than the one in the build, for the same app, team and kind (development or distribution), and managed in the same way (by Xcode's automatic signing or by you). A wildcard profile counts only when the build uses the same wildcard App ID. If any of this can't be read, the tag keeps asking you to register the device. Click the tag to see the name of the profile. Trident can't tell whether the next build will install: with manual signing, for example, you have to choose that profile in Xcode first.
 
-**Deploy ▸ Check Device IDs…** takes IDs you paste and says whether each has the form of a device ID, whether the current app's profile includes it, and whether Trident knows the device. Trident never reads the clipboard by itself.
+**Deploy ▸ Check Device IDs…** takes IDs you paste and says whether each has the form of a device ID, what the current app's profile says about it (in the same words as the table), and whether Trident knows the device. Trident never reads the clipboard by itself.
 
 Device IDs are not written to Trident's own log lines. The output of Apple's tools, which the log also shows, can contain them.
 

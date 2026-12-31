@@ -171,6 +171,19 @@ struct InstalledProfilesTests {
         #expect(await library.read().isEmpty)
     }
 
+    @Test func theFolderMayBeALinkButNotAFileInIt() async throws {
+        let folder = try FakeProfile.folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let real = folder.appendingPathComponent("real"), link = folder.appendingPathComponent("link")
+        try FileManager.default.createDirectory(at: real, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: real)
+        try FakeProfile.data(devices: ["A"]).write(to: real.appendingPathComponent("a.mobileprovision"))
+        let outside = folder.appendingPathComponent("outside")
+        try FakeProfile.data(devices: ["B"]).write(to: outside)
+        try FileManager.default.createSymbolicLink(at: real.appendingPathComponent("b.mobileprovision"), withDestinationURL: outside)
+        #expect(await InstalledProfiles(folders: [link]).read().map(\.provisionedDevices) == [["A"]])
+    }
+
     /// Tests and UI fixtures must never look at the profiles of the Mac they run on.
     @MainActor @Test func aThrowawayStoreHasNoProfileFolders() async {
         let store = SettingsStore.temporary()
@@ -191,7 +204,26 @@ struct DeviceIDCheckTests {
 
     @Test func readsItsOwnExport() throws {
         let device = try #require(RegistrableDevice(id: a, name: "Test A", isSimulator: false))
-        #expect(DeviceIDCheck.entries(in: DeviceRegistration.appleFile([device])) == [.deviceID(a)])
+        let file = DeviceRegistration.appleFile([device])
+        #expect(DeviceIDCheck.entries(in: file) == [.deviceID(a)])
+        #expect(DeviceIDCheck.entries(in: "\u{FEFF}" + file) == [.deviceID(a)])       // the header row is still known
+    }
+
+    @Test(arguments: ["UDID=%", "My ID is %.", "【%】", "[%]", "|%|", "\u{FEFF}%", "{%}", "ID：%。", "測試機%", "udid=%&name=x", "- % / A"])
+    func signsAroundAnIDDoNotMatter(form: String) {
+        for id in [a, old] {
+            #expect(DeviceIDCheck.entries(in: form.replacingOccurrences(of: "%", with: id)) == [.deviceID(id)], "\(form)")
+        }
+        #expect(DeviceIDCheck.entries(in: form.replacingOccurrences(of: "%", with: uuid)) == [.otherID(uuid)], "\(form)")
+    }
+
+    /// A typing error must not turn into another device's ID.
+    @Test(arguments: ["0%", "%0", "%-0", "0-%", "x%", "%G", "０%", "%０", "%Ａ"])
+    func nothingIsCutOutOfALongerString(form: String) {
+        for id in [a, old] {
+            let text = form.replacingOccurrences(of: "%", with: id)
+            #expect(DeviceIDCheck.entries(in: text) == [.notAnID(text)])
+        }
     }
 }
 
@@ -256,7 +288,10 @@ final class DeviceInfoTests {
         state.loadInstalledProfiles()
         try await until { state.newProfileName(including: a) == "Fake" }
         // Already registered: nothing to register or export, but the build itself still stops.
-        #expect(!state.canRegister(a) && state.devicesMissingFromProfile.isEmpty)
+        #expect(!state.canRegister(a) && state.devicesMissingFromProfile(clicked: a).isEmpty)
+        // The check of a pasted ID says the same.
+        state.currentBundleID = "com.example.lumen"
+        #expect(state.currentProfileStatus(deviceID: a.lowercased()) == .coveredByNewProfile)
         #expect(state.preflightProblem(for: state.devices[0]) != nil)
     }
 
@@ -272,5 +307,23 @@ final class DeviceInfoTests {
         #expect(unknown.contains("Lumen: The provisioning profile does not include this device"))
         #expect(unknown.contains("Trident has not seen this device"))
         #expect(state.notes(on: .notAnID("x")).count == 1)
+    }
+
+    @Test func aPastedIDIsNotSaidToHaveNoProfileWhileItIsRead() async throws {
+        try addApp("Lumen", profile: FakeProfile.data(devices: [a]))
+        let app = folder.appendingPathComponent("Lumen.app")
+        #expect(state.currentProfileStatus(deviceID: a) == .noBuild)
+        state.appURL = app
+        #expect(state.currentProfileStatus(deviceID: a) == .reading)
+        try await until { state.profileReadID == nil }
+        #expect(state.currentProfileStatus(deviceID: a) == .noProfile)      // not signed, so `security` can't read it
+        state.appURL = nil
+        state.unpackID = UUID()
+        #expect(state.currentProfileStatus(deviceID: a) == .reading)
+        state.unpackID = nil
+        try addApp("Lumen", profile: nil, platform: "iphonesimulator")
+        state.appURL = app
+        try await until { state.profileReadID == nil }
+        #expect(state.currentProfileStatus(deviceID: a) == .simulatorBuild)
     }
 }

@@ -146,6 +146,7 @@ nonisolated enum UIText {
         case .profile(.expired(let date)): return (Preflight.expired(date), true)
         case .profile(.store): return (Preflight.forStore, true)
         case .coveredByNewProfile: return (coveredByNewProfile, true)
+        case .reading: return (String(localized: "Reading the provisioning profile…"), false)
         case .noProfile: return (String(localized: "No readable provisioning profile"), false)
         case .simulatorBuild: return (buildKind(.simulator), false)
         case .notUnpacked: return (String(localized: "The .ipa is not unpacked: choose the app to see its profile"), false)

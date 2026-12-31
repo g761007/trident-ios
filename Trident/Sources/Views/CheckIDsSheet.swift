@@ -28,7 +28,7 @@ struct CheckIDsSheet: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxHeight: 220)
+                .frame(maxHeight: 340)     // four entries with all their notes
                 .fixedSize(horizontal: false, vertical: entries.count < 5)
             }
             HStack {

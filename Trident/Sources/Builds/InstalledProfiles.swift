@@ -29,7 +29,8 @@ actor InstalledProfiles {
     /// All readable profiles. A file is parsed again only when its date or size changed.
     func read() -> [ProvisioningProfile] {
         var current: [String: Entry] = [:]
-        for url in folders.flatMap(BuildScanner.children) where url.pathExtension == "mobileprovision" {
+        // The folder itself may be a link; a link in it is not followed (see `ProfileReader`).
+        for url in folders.map({ $0.resolvingSymlinksInPath() }).flatMap(BuildScanner.children) where url.pathExtension == "mobileprovision" {
             let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
             let date = attributes?[.modificationDate] as? Date, size = attributes?[.size] as? Int
             if let known = entries[url.path], known.date == date, known.size == size {

@@ -24,6 +24,8 @@ nonisolated struct DeviceAppInfo: Identifiable, Equatable, Sendable {
         case profile(ProfileCoverage)
         /// Not included, but a profile Xcode keeps on this Mac includes the device now.
         case coveredByNewProfile
+        /// The profile is still being read, or the .ipa it is in unpacked.
+        case reading
         case noProfile
         case simulatorBuild
         /// The .ipa is only unpacked while its app is chosen.
@@ -97,6 +99,15 @@ extension AppState {
         return all.first { $0.id.caseInsensitiveCompare(id) == .orderedSame }?.name
     }
 
+    /// What the chosen build's profile says about a device, in the words of the table and the info sheet.
+    func currentProfileStatus(deviceID: String) -> DeviceAppInfo.Status {
+        if isUnpacking && appURL == nil || profileReadID != nil { return .reading }
+        if appInfo?.platform == .simulator { return .simulatorBuild }
+        if newProfileName(including: deviceID) != nil { return .coveredByNewProfile }
+        if let appProfile { return .profile(ProfileCoverage.of(appProfile, deviceID: deviceID)) }
+        return appURL == nil ? .noBuild : .noProfile
+    }
+
     /// What Trident says about one pasted entry: its form, the current app's profile, a known name.
     func notes(on entry: DeviceIDCheck) -> [String] {
         let known = knownDeviceName(entry.text).map(UIText.knownDevice)
@@ -105,7 +116,7 @@ extension AppState {
         case .otherID: return [UIText.otherID] + [known].compactMap { $0 }
         case .deviceID(let id):
             let profile = currentAppName.map { app in
-                app + ": " + UIText.profileStatus(appProfile.map { .profile(ProfileCoverage.of($0, deviceID: id)) } ?? .noProfile).text
+                app + ": " + UIText.profileStatus(currentProfileStatus(deviceID: id)).text
             }
             return [UIText.isDeviceID, profile, known ?? UIText.unknownDevice].compactMap { $0 }
         }

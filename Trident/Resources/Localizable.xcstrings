@@ -85,7 +85,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 不在 App 的描述檔裡。請在 Apple Developer 帳號登記這支手機（Xcode 可以代勞），再重新建置。"
+            "value" : "%@ 不在 App 的描述檔裡。請在 Apple Developer 帳號註冊這台裝置（Xcode 可以代勞），再重新建置。"
           }
         }
       }
@@ -546,7 +546,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "描述檔已經包含這台，請重新建置"
+            "value" : "描述檔已經包含這台裝置，請重新建置"
           }
         }
       }
@@ -586,7 +586,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把這支手機加進描述檔再重新建置，或改用包含它的 build。"
+            "value" : "把這台裝置加進描述檔再重新建置，或改用包含它的 build。"
           }
         }
       }
@@ -1545,7 +1545,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "各 App 的描述檔有沒有包含這台"
+            "value" : "各 App 的描述檔有沒有包含這台裝置"
           }
         }
       }
@@ -2172,6 +2172,16 @@
         }
       }
     },
+    "Reading the provisioning profile…" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "描述檔讀取中⋯"
+          }
+        }
+      }
+    },
     "Recent builds" : {
       "localizations" : {
         "zh-Hant" : {
@@ -2497,7 +2507,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "描述檔不包含這台"
+            "value" : "描述檔不包含這台裝置"
           }
         }
       }
@@ -2507,7 +2517,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "描述檔包含這台"
+            "value" : "描述檔包含這台裝置"
           }
         }
       }
@@ -2687,7 +2697,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trident 沒看過這台"
+            "value" : "Trident 沒看過這台裝置"
           }
         }
       }
@@ -2768,6 +2778,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "改成目前勾選的手機"
+          }
+        }
+      }
+    },
+    "Upload the exported file on Apple's page under “Register Multiple Devices”." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出的檔案要到 Apple 頁面的「註冊多部裝置」上傳。"
           }
         }
       }
@@ -2897,7 +2917,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這支手機"
+            "value" : "這台裝置"
           }
         }
       }

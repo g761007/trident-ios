@@ -320,7 +320,7 @@ struct PreflightPopover: View {
     /// For a device missing from the profile: register it, or export all that are missing.
     @ViewBuilder
     private var register: some View {
-        let missing = state.devicesMissingFromProfile
+        let missing = state.devicesMissingFromProfile(clicked: deviceID)
         VStack(alignment: .leading, spacing: 4) {
             Button("Register This Device…") {
                 state.registerDevice(deviceID)
@@ -330,10 +330,13 @@ struct PreflightPopover: View {
                 Button("Export These \(missing.count) Devices…") { state.exportForApple(missing) }
                     .help(UIText.names(missing.map(\.name)))
             }
-            Text(didCopyID ? UIText.registerCopied : UIText.registerHint)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Group {
+                Text(didCopyID ? UIText.registerCopied : UIText.registerHint)
+                if missing.count > 1 { Text("Upload the exported file on Apple's page under “Register Multiple Devices”.") }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

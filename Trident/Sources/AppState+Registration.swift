@@ -37,9 +37,10 @@ extension AppState {
         Preflight.isMissingFromProfile(deviceID: id, profile: appProfile) && newProfileName(including: id) == nil && registrable(id) != nil
     }
 
-    /// Every device on the page that has to be registered for the chosen build.
-    var devicesMissingFromProfile: [RegistrableDevice] {
-        tableRows.map(\.id).filter(canRegister).compactMap(registrable)
+    /// The checked devices, and the one whose tag was clicked, that have to be registered for the
+    /// chosen build. Not the others on the page: each device registered uses up a place of the account.
+    func devicesMissingFromProfile(clicked id: String) -> [RegistrableDevice] {
+        tableRows.filter { $0.isChecked || $0.id == id }.map(\.id).filter(canRegister).compactMap(registrable)
     }
 
     /// "Register This Device…": the ID is on the clipboard before Apple's page opens. The popover
