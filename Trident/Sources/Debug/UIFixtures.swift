@@ -31,6 +31,9 @@ enum UIFixtures {
     private static var zh: Bool { Bundle.main.preferredLocalizations.first?.hasPrefix("zh") == true }
     private static func phone(_ letter: String) -> String { zh ? "測試機 \(letter)" : "Test \(letter)" }
 
+    /// A fake UDID in the form of a real one, so the device menu has everything.
+    private static func id(_ letter: String) -> String { "00000000-000000000000000\(letter)" }
+
     /// Fake device builds in a temporary folder: real Info.plist and signature times,
     /// so the build header, build menu and retry checks read them like real builds.
     private static let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("TridentUIFixtures")
@@ -57,7 +60,7 @@ enum UIFixtures {
     }
 
     private static func device(_ letter: String, os: String, wifi: Bool = false) -> Device {
-        var d = Device(id: "fixture-\(letter)", name: phone(letter), osVersion: os, connection: wifi ? .wifi : .usb,
+        var d = Device(id: id(letter), name: phone(letter), osVersion: os, connection: wifi ? .wifi : .usb,
                        backend: .devicectl, kind: .iPhone)
         d.model = ["A": "iPhone 17 Pro", "B": "iPhone 16", "C": "iPhone 15 Pro", "D": "iPhone XS"][letter]
         return d
@@ -70,7 +73,7 @@ enum UIFixtures {
     }
 
     private static func result(_ letter: String, _ outcome: DeviceOutcome, build: String, ago: TimeInterval) -> DeviceResult {
-        DeviceResult(deviceID: "fixture-\(letter)", deviceName: phone(letter), outcome: outcome, buildNumber: build,
+        DeviceResult(deviceID: id(letter), deviceName: phone(letter), outcome: outcome, buildNumber: build,
                      at: Date().addingTimeInterval(-ago))
     }
 
@@ -95,7 +98,7 @@ enum UIFixtures {
         state.devices = [a, b, c]
         state.groups = [DeviceGroup(name: "Lumen QA", members: [.init(id: a.id, name: a.name), .init(id: b.id, name: b.name)],
                                     bundleIDs: ["com.example.lumen"]),
-                        DeviceGroup(name: "Tidepool QA", members: [.init(id: c.id, name: c.name), .init(id: "fixture-D", name: phone("D"))],
+                        DeviceGroup(name: "Tidepool QA", members: [.init(id: c.id, name: c.name), .init(id: id("D"), name: phone("D"))],
                                     bundleIDs: ["com.example.tidepool"])]
         state.records["com.example.lumen"] = AppBatchRecord(bundleID: "com.example.lumen", startedAt: Date().addingTimeInterval(-day),
             results: [result("A", .installed, build: "317", ago: day), result("B", .installed, build: "317", ago: day)])
@@ -103,10 +106,10 @@ enum UIFixtures {
             results: [result("C", .installed, build: "91", ago: day), result("D", .installed, build: "91", ago: day)])
         state.records["com.example.orbit"] = AppBatchRecord(bundleID: "com.example.orbit", startedAt: Date().addingTimeInterval(-14 * day),
             results: [result("A", .installed, build: "7", ago: 14 * day)])
-        state.history = ["fixture-A": ["com.example.lumen": result("A", .installed, build: "317", ago: day)],
-                         "fixture-B": ["com.example.lumen": result("B", .installed, build: "317", ago: day)],
-                         "fixture-C": ["com.example.tidepool": result("C", .installed, build: "91", ago: day)],
-                         "fixture-D": ["com.example.tidepool": result("D", .installed, build: "91", ago: day)]]
+        state.history = [id("A"): ["com.example.lumen": result("A", .installed, build: "317", ago: day)],
+                         id("B"): ["com.example.lumen": result("B", .installed, build: "317", ago: day)],
+                         id("C"): ["com.example.tidepool": result("C", .installed, build: "91", ago: day)],
+                         id("D"): ["com.example.tidepool": result("D", .installed, build: "91", ago: day)]]
         state.launchAfterInstall = true
         let lumenID = "com.example.lumen"
         switch name {
