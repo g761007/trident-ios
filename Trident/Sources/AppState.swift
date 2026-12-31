@@ -84,6 +84,10 @@ class AppState: ObservableObject {
     }
     /// The chosen build's embedded provisioning profile, or nil (no profile, or still loading).
     @Published var appProfile: ProvisioningProfile?
+    /// The read of `appProfile` still running, if any; the result of any other read is thrown away.
+    @Published var profileReadID: UUID?
+    /// Replaced in tests.
+    var readProfile: @Sendable (URL) async -> ProvisioningProfile? = { await ProfileReader.read(appURL: $0) }
 
     /// The profiles Xcode keeps on this Mac, for the hint that one now includes a device
     /// (see AppState+DeviceInfo).

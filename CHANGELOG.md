@@ -16,6 +16,10 @@ GitHub release dates. The full notes for each version are in
 - **Device Info…**: model, iOS version, ID, and whether each app's profile includes the device and until when it is valid.
 - **Deploy ▸ Check Device IDs…**: paste IDs to check their form, the current app's profile and whether Trident knows the device.
 
+### Fixed
+
+- After building again at the same path, the provisioning profile of the new build is used. Until now Trident kept the one of the build before, so a device added to the profile was still skipped until the build was chosen again.
+
 ## [1.5.0] - 2026-12-30
 
 Build 7. [Release notes](docs/release-notes/1.5.0.md).

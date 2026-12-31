@@ -6,6 +6,12 @@ import Testing
 enum FakeProfile {
     static func data(appID: String? = "PREFIX0000.com.example.lumen", team: String? = "TEAMID0000", isDevelopment: Bool? = true,
                      devices: [String]? = [], allDevices: Bool = false, expires: Date? = .distantFuture) throws -> Data {
+        try Data([0x30, 0x82, 0xFF]) + plist(appID: appID, team: team, isDevelopment: isDevelopment, devices: devices,
+                                             allDevices: allDevices, expires: expires) + Data([0, 0xFE])
+    }
+
+    static func plist(appID: String? = "PREFIX0000.com.example.lumen", team: String? = "TEAMID0000", isDevelopment: Bool? = true,
+                      devices: [String]? = [], allDevices: Bool = false, expires: Date? = .distantFuture) throws -> Data {
         var entitlements: [String: Any] = [:]
         entitlements["application-identifier"] = appID
         entitlements["get-task-allow"] = isDevelopment
@@ -15,7 +21,7 @@ enum FakeProfile {
         if allDevices { plist["ProvisionsAllDevices"] = true }
         // Whole seconds: a plist keeps no fractions.
         plist["ExpirationDate"] = expires.map { Date(timeIntervalSince1970: min($0.timeIntervalSince1970, 4_000_000_000).rounded()) }
-        return try Data([0x30, 0x82, 0xFF]) + PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0) + Data([0, 0xFE])
+        return try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
     }
 
     static func folder() throws -> URL {
