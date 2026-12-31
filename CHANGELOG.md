@@ -12,7 +12,7 @@ GitHub release dates. The full notes for each version are in
 
 - Right-click a device to copy its ID, or its name and ID, also while it is not connected. For several checked devices, copy or export the file Apple takes for registering multiple devices.
 - **Register This Device…** on the orange tag of a device that is not in the provisioning profile: copies the ID and opens Apple's registration page.
-- The orange tag says so when a profile on this Mac already includes the device and only a new build is missing.
+- The orange tag says so when a newer profile on this Mac already includes the device and only a new build is missing, with the name of that profile.
 - **Device Info…**: model, iOS version, ID, and whether each app's profile includes the device and until when it is valid.
 - **Deploy ▸ Check Device IDs…**: paste IDs to check their form, the current app's profile and whether Trident knows the device.
 

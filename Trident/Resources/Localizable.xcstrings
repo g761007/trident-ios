@@ -551,12 +551,12 @@
         }
       }
     },
-    "A provisioning profile on this Mac already includes this device. Build again in Xcode; with manual signing, choose that profile first." : {
+    "The provisioning profile “%@” on this Mac already includes this device. Build again in Xcode; with manual signing, choose that profile first." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這台 Mac 上已經有一份描述檔包含這台裝置。請在 Xcode 重新建置；如果是手動簽章，要先選到那份描述檔。"
+            "value" : "這台 Mac 上的描述檔「%@」已經包含這台裝置。請在 Xcode 重新建置；如果是手動簽章，要先選到這份描述檔。"
           }
         }
       }

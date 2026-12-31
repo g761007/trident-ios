@@ -48,10 +48,11 @@ extension AppState {
         }
     }
 
-    /// The chosen build's profile lacks the device, but one on this Mac now includes it.
-    func isCoveredByNewProfile(_ id: String) -> Bool {
-        guard let appInfo, let appProfile, Preflight.isMissingFromProfile(deviceID: id, profile: appProfile) else { return false }
-        return ProfileMatch.covers(deviceID: id, bundleID: appInfo.bundleIdentifier, buildProfile: appProfile, installed: installedProfiles)
+    /// The chosen build's profile lacks the device, but a newer one on this Mac
+    /// includes it: its name.
+    func newProfileName(including id: String) -> String? {
+        guard let appInfo, let appProfile, Preflight.isMissingFromProfile(deviceID: id, profile: appProfile) else { return nil }
+        return ProfileMatch.newerProfileName(including: id, bundleID: appInfo.bundleIdentifier, buildProfile: appProfile, installed: installedProfiles)
     }
 
     // MARK: Device info
@@ -82,7 +83,7 @@ extension AppState {
         guard let profile = ProfileReader.readDirectly(build.url.appendingPathComponent(ProfileReader.fileName)) else { return .noProfile }
         let coverage = ProfileCoverage.of(profile, deviceID: deviceID, now: now)
         if case .missing = coverage,
-           ProfileMatch.covers(deviceID: deviceID, bundleID: bundleID, buildProfile: profile, installed: installed, now: now) {
+           ProfileMatch.newerProfileName(including: deviceID, bundleID: bundleID, buildProfile: profile, installed: installed, now: now) != nil {
             return .coveredByNewProfile
         }
         return .profile(coverage)

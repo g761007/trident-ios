@@ -18,6 +18,10 @@ nonisolated struct ProvisioningProfile: Equatable, Sendable {
     var appID: String?
     /// Development (`get-task-allow` on) or distribution, e.g. Ad Hoc; nil when the profile does not say.
     var isDevelopment: Bool?
+    /// Made by Xcode's automatic signing. nil when the profile does not say: Apple does not document
+    /// what a missing `IsXcodeManaged` means, so it is not taken for false.
+    var isXcodeManaged: Bool?
+    var creationDate: Date?
 
     /// Parses the decoded profile plist. `security cms -D` output may carry warning lines
     /// around the plist, so only the `<?xml … </plist>` part is read.
@@ -31,6 +35,8 @@ nonisolated struct ProvisioningProfile: Equatable, Sendable {
         profile.provisionsAllDevices = dict["ProvisionsAllDevices"] as? Bool ?? false
         profile.expirationDate = dict["ExpirationDate"] as? Date
         profile.teams = Set(dict["TeamIdentifier"] as? [String] ?? [])
+        profile.isXcodeManaged = dict["IsXcodeManaged"] as? Bool
+        profile.creationDate = dict["CreationDate"] as? Date
         let entitlements = dict["Entitlements"] as? [String: Any]
         profile.appID = entitlements?["application-identifier"] as? String
         profile.isDevelopment = entitlements?["get-task-allow"] as? Bool

@@ -5,13 +5,15 @@ import Testing
 /// Fake profiles as they stand in a signed file: some bytes around the plist.
 enum FakeProfile {
     static func data(appID: String? = "PREFIX0000.com.example.lumen", team: String? = "TEAMID0000", isDevelopment: Bool? = true,
-                     devices: [String]? = [], allDevices: Bool = false, expires: Date? = .distantFuture) throws -> Data {
+                     devices: [String]? = [], allDevices: Bool = false, expires: Date? = .distantFuture,
+                     created: TimeInterval? = 1_700_000_000, isXcodeManaged: Bool? = true) throws -> Data {
         try Data([0x30, 0x82, 0xFF]) + plist(appID: appID, team: team, isDevelopment: isDevelopment, devices: devices,
-                                             allDevices: allDevices, expires: expires) + Data([0, 0xFE])
+                                             allDevices: allDevices, expires: expires, created: created, isXcodeManaged: isXcodeManaged) + Data([0, 0xFE])
     }
 
     static func plist(appID: String? = "PREFIX0000.com.example.lumen", team: String? = "TEAMID0000", isDevelopment: Bool? = true,
-                      devices: [String]? = [], allDevices: Bool = false, expires: Date? = .distantFuture) throws -> Data {
+                      devices: [String]? = [], allDevices: Bool = false, expires: Date? = .distantFuture,
+                      created: TimeInterval? = 1_700_000_000, isXcodeManaged: Bool? = true) throws -> Data {
         var entitlements: [String: Any] = [:]
         entitlements["application-identifier"] = appID
         entitlements["get-task-allow"] = isDevelopment
@@ -21,6 +23,8 @@ enum FakeProfile {
         if allDevices { plist["ProvisionsAllDevices"] = true }
         // Whole seconds: a plist keeps no fractions.
         plist["ExpirationDate"] = expires.map { Date(timeIntervalSince1970: min($0.timeIntervalSince1970, 4_000_000_000).rounded()) }
+        plist["CreationDate"] = created.map { Date(timeIntervalSince1970: $0) }
+        plist["IsXcodeManaged"] = isXcodeManaged
         return try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
     }
 
@@ -35,22 +39,32 @@ struct ProfileMatchTests {
     let device = "00000001-000000000000000A"
     let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-    func profile(appID: String? = "PREFIX0000.com.example.lumen", teams: Set<String> = ["TEAMID0000"], isDevelopment: Bool? = true,
-                 devices: Set<String>? = ["00000001-000000000000000A"], expiresIn: TimeInterval? = 60) -> ProvisioningProfile {
-        ProvisioningProfile(provisionedDevices: devices, expirationDate: expiresIn.map(now.addingTimeInterval), teams: teams,
-                            appID: appID, isDevelopment: isDevelopment)
+    /// `age`: how many seconds ago it was made. The build's is 100 seconds old, one on this Mac 10.
+    func profile(_ name: String? = "New", appID: String? = "PREFIX0000.com.example.lumen", teams: Set<String> = ["TEAMID0000"],
+                 isDevelopment: Bool? = true, isXcodeManaged: Bool? = true, devices: Set<String>? = ["00000001-000000000000000A"],
+                 expiresIn: TimeInterval? = 60, age: TimeInterval? = 10) -> ProvisioningProfile {
+        ProvisioningProfile(name: name, provisionedDevices: devices, expirationDate: expiresIn.map(now.addingTimeInterval), teams: teams,
+                            appID: appID, isDevelopment: isDevelopment, isXcodeManaged: isXcodeManaged,
+                            creationDate: age.map { now.addingTimeInterval(-$0) })
+    }
+    func built(appID: String? = "PREFIX0000.com.example.lumen", teams: Set<String> = ["TEAMID0000"], isDevelopment: Bool? = true,
+               isXcodeManaged: Bool? = true, age: TimeInterval? = 100) -> ProvisioningProfile {
+        profile("Build", appID: appID, teams: teams, isDevelopment: isDevelopment, isXcodeManaged: isXcodeManaged, devices: [], age: age)
     }
 
-    func covers(_ installed: ProvisioningProfile, build: ProvisioningProfile? = nil) -> Bool {
-        ProfileMatch.covers(deviceID: device.lowercased(), bundleID: "com.example.lumen",
-                            buildProfile: build ?? profile(devices: []), installed: [profile(devices: []), installed], now: now)
+    func name(_ installed: [ProvisioningProfile], build: ProvisioningProfile? = nil) -> String? {
+        ProfileMatch.newerProfileName(including: device.lowercased(), bundleID: "com.example.lumen",
+                                      buildProfile: build ?? built(), installed: [built()] + installed, now: now)
     }
+    func covers(_ installed: ProvisioningProfile, build: ProvisioningProfile? = nil) -> Bool { name([installed], build: build) != nil }
 
     @Test func aNewProfileOfTheSameAppTeamAndKindWithTheDeviceCovers() {
         #expect(covers(profile()))
-        #expect(covers(profile(appID: "PREFIX0000.com.example.*")))
-        #expect(covers(profile(appID: "PREFIX0000.*")))
-        #expect(covers(profile(isDevelopment: false), build: profile(isDevelopment: false, devices: [])))
+        #expect(covers(profile(isDevelopment: false), build: built(isDevelopment: false)))
+        #expect(covers(profile(isXcodeManaged: false), build: built(isXcodeManaged: false)))
+        // Two match: the name of the newest one, for choosing it in Xcode.
+        #expect(name([profile("Older", age: 20), profile("Newest"), profile("Other", age: 30)]) == "Newest")
+        #expect(name([profile("New\u{202E}\n")]) == "New")
     }
 
     @Test func anythingThatDiffersIsNoMatch() {
@@ -60,18 +74,45 @@ struct ProfileMatchTests {
         #expect(!covers(profile(teams: ["TEAMID1111"])))
         #expect(!covers(profile(appID: "PREFIX0000.com.example.tidepool")))
         #expect(!covers(profile(isDevelopment: false)))                         // Ad Hoc profile, development build
-        #expect(!covers(profile(), build: profile(isDevelopment: false, devices: [])))
+        #expect(!covers(profile(), build: built(isDevelopment: false)))
+    }
+
+    /// Xcode refuses its own profiles for manual signing: building again would fail.
+    @Test func aProfileManagedInTheOtherWayIsNoMatch() {
+        #expect(!covers(profile(isXcodeManaged: true), build: built(isXcodeManaged: false)))
+        #expect(!covers(profile(isXcodeManaged: false), build: built(isXcodeManaged: true)))
+    }
+
+    /// The device was taken out later and the old file is still there: the next build uses the newer one again.
+    @Test func anOlderProfileIsNoMatch() {
+        #expect(!covers(profile(age: 200)))
+        #expect(!covers(profile(age: 100)))                                     // made at the same time
+    }
+
+    /// A build with an App ID of its own may need what a wildcard profile lacks, such as push.
+    @Test func aWildcardCountsOnlyForABuildWithTheSameOne() {
+        for wildcard in ["PREFIX0000.com.example.*", "PREFIX0000.*"] {
+            #expect(!covers(profile(appID: wildcard)))
+            #expect(covers(profile(appID: wildcard), build: built(appID: wildcard)))
+        }
+        #expect(!covers(profile(appID: "PREFIX0000.*"), build: built(appID: "PREFIX0000.com.example.*")))
+        #expect(covers(profile(), build: built(appID: "PREFIX0000.*")))         // now one of its own
     }
 
     /// Nothing is guessed when a value could not be read, on either side.
     @Test func anUnreadableValueIsNoMatch() {
-        #expect(!covers(profile(isDevelopment: nil)))
-        #expect(!covers(profile(), build: profile(isDevelopment: nil, devices: [])))
-        #expect(!covers(profile(isDevelopment: nil), build: profile(isDevelopment: nil, devices: [])))
-        #expect(!covers(profile(teams: [])))
-        #expect(!covers(profile(), build: profile(teams: [], devices: [])))
-        #expect(!covers(profile(appID: nil)))
+        #expect(!covers(profile(isDevelopment: nil), build: built(isDevelopment: nil)))
+        #expect(!covers(profile(isDevelopment: nil)) && !covers(profile(), build: built(isDevelopment: nil)))
+        #expect(!covers(profile(isXcodeManaged: nil), build: built(isXcodeManaged: nil)))
+        #expect(!covers(profile(isXcodeManaged: nil)) && !covers(profile(), build: built(isXcodeManaged: nil)))
+        // Missing is not the same as "not managed by Xcode".
+        #expect(!covers(profile(isXcodeManaged: nil), build: built(isXcodeManaged: false)))
+        #expect(!covers(profile(isXcodeManaged: false), build: built(isXcodeManaged: nil)))
+        #expect(!covers(profile(age: nil)) && !covers(profile(), build: built(age: nil)))
+        #expect(!covers(profile(teams: [])) && !covers(profile(), build: built(teams: [])))
+        #expect(!covers(profile(appID: nil)) && !covers(profile(), build: built(appID: nil)))
         #expect(!covers(profile(expiresIn: nil)))
+        #expect(!covers(profile(nil)))
     }
 
     @Test(arguments: [
@@ -104,6 +145,7 @@ struct ProfileMatchTests {
         #expect(real.teams == ["TEAMID0000"] && real.isDevelopment == true)
         #expect(real.appID == nil)      // not in this fixture
         let plain = try #require(ProvisioningProfile.parse(String(decoding: try FakeProfile.data(team: nil, isDevelopment: nil), as: UTF8.self)))
+        #expect(plain.isXcodeManaged == true && plain.creationDate == Date(timeIntervalSince1970: 1_700_000_000))
         #expect(plain.appID == "PREFIX0000.com.example.lumen" && plain.teams.isEmpty && plain.isDevelopment == nil)
     }
 }
@@ -195,7 +237,7 @@ final class DeviceInfoTests {
         try addApp("Orbit", profile: nil)
         try addApp("Harbor", profile: nil, platform: "iphonesimulator")
         state.roster.add(bundleID: "com.example.gone", displayName: "Gone", path: "/nonexistent/Gone.app", now: Date())
-        try FakeProfile.data(appID: "P.com.example.quill", devices: [a, b]).write(to: folder.appendingPathComponent("new.mobileprovision"))
+        try FakeProfile.data(appID: "P.com.example.quill", devices: [a, b], created: 1_700_000_100).write(to: folder.appendingPathComponent("new.mobileprovision"))
         state.showDeviceInfo(a)
         #expect(state.deviceInfo?.name == "Test A")
         try await until { state.deviceInfo?.apps != nil }
@@ -209,10 +251,10 @@ final class DeviceInfoTests {
         // No appURL: choosing a build would read its own profile over this one.
         state.appInfo = AppBundleInfo(bundleIdentifier: "com.example.lumen", displayName: "Lumen")
         state.appProfile = ProvisioningProfile.parse(String(decoding: try FakeProfile.data(devices: [b]), as: UTF8.self))
-        #expect(state.canRegister(a) && !state.isCoveredByNewProfile(a))
-        try FakeProfile.data(devices: [a, b]).write(to: folder.appendingPathComponent("new.mobileprovision"))
+        #expect(state.canRegister(a) && state.newProfileName(including: a) == nil)
+        try FakeProfile.data(devices: [a, b], created: 1_700_000_100).write(to: folder.appendingPathComponent("new.mobileprovision"))
         state.loadInstalledProfiles()
-        try await until { state.isCoveredByNewProfile(a) }
+        try await until { state.newProfileName(including: a) == "Fake" }
         // Already registered: nothing to register or export, but the build itself still stops.
         #expect(!state.canRegister(a) && state.devicesMissingFromProfile.isEmpty)
         #expect(state.preflightProblem(for: state.devices[0]) != nil)

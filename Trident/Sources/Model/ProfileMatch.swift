@@ -27,19 +27,26 @@ nonisolated enum ProfileCoverage: Equatable, Sendable {
 /// Whether a profile Xcode keeps on this Mac already covers a device that a build's own profile
 /// lacks. Pure, unit tested.
 nonisolated enum ProfileMatch {
-    /// True only when one installed profile has not expired, is for this app and team, is of the same
-    /// kind as the build's (development or distribution) and lists the device. Anything that can't be
-    /// read, on either side, is no match: better no hint than a wrong one.
-    static func covers(deviceID: String, bundleID: String, buildProfile: ProvisioningProfile,
-                       installed: [ProvisioningProfile], now: Date = Date()) -> Bool {
-        guard let isDevelopment = buildProfile.isDevelopment else { return false }
-        return installed.contains { profile in
-            guard let expiry = profile.expirationDate, expiry > now, let appID = profile.appID else { return false }
+    /// The name of the newest installed profile the next build could use instead of the build's own, and that
+    /// lists the device; nil when there is none. It has not expired and is for this app and team, of
+    /// the same kind (development or distribution), managed in the same way (Xcode refuses its own
+    /// profiles for manual signing) and made later: signing keeps using the newer one. A wildcard
+    /// profile counts only when the build uses that same App ID: it lacks capabilities such as push.
+    /// Anything that can't be read, on either side, is no match: better no hint than a wrong one.
+    static func newerProfileName(including deviceID: String, bundleID: String, buildProfile: ProvisioningProfile,
+                                 installed: [ProvisioningProfile], now: Date = Date()) -> String? {
+        guard let isDevelopment = buildProfile.isDevelopment, let isXcodeManaged = buildProfile.isXcodeManaged,
+              let created = buildProfile.creationDate, let buildAppID = buildProfile.appID else { return nil }
+        return installed.filter { profile in
+            guard let expiry = profile.expirationDate, expiry > now, let appID = profile.appID,
+                  let date = profile.creationDate, date > created else { return false }
             return profile.isDevelopment == isDevelopment
+                && profile.isXcodeManaged == isXcodeManaged
                 && !profile.teams.isDisjoint(with: buildProfile.teams)
                 && profile.provisionedDevices?.contains(deviceID.uppercased()) == true
                 && matches(appID: appID, bundleID: bundleID)
-        }
+                && (!appID.hasSuffix("*") || appID == buildAppID)
+        }.max { ($0.creationDate ?? .distantPast) < ($1.creationDate ?? .distantPast) }?.name.flatMap(AppBundleInfo.cleaned)
     }
 
     /// `appID` is "<prefix>.com.example.app", or a wildcard: "<prefix>.com.example.*", "<prefix>.*".

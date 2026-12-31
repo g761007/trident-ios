@@ -244,14 +244,15 @@ enum UIFixtures {
             if name == "IPA03" { state.fixturePreflightDeviceID = a.id }
         case "DEV01", "DEV02":
             // Only A is in the build's profile; D is checked and not connected.
-            func profile(_ letters: [String]) -> ProvisioningProfile {
-                ProvisioningProfile(provisionedDevices: Set(letters.map { id($0) }), expirationDate: Date().addingTimeInterval(90 * day),
-                                    teams: ["TEAMID0000"], appID: "PREFIX0000.com.example.*", isDevelopment: true)
+            func profile(_ letters: [String], age: Double = 30) -> ProvisioningProfile {
+                ProvisioningProfile(name: "iOS Team Provisioning Profile: \(lumenID)", provisionedDevices: Set(letters.map { id($0) }),
+                                    expirationDate: Date().addingTimeInterval(90 * day), teams: ["TEAMID0000"], appID: "PREFIX0000.\(lumenID)",
+                                    isDevelopment: true, isXcodeManaged: true, creationDate: Date().addingTimeInterval(-age * day))
             }
             state.switchApp(to: lumenID)
             state.selection = TargetSelection(checked: [a.id, b.id, d.id], basis: .lastBatch(matchingGroupID: nil), isEdited: true)
             state.appProfile = profile(["A"])
-            if name == "DEV02" { state.installedProfiles = [profile(["A", "B"])] }
+            if name == "DEV02" { state.installedProfiles = [profile(["A", "B"], age: 0)] }
             state.fixturePreflightDeviceID = b.id
         case "DEV03":
             func embed(_ app: (URL, AppBundleInfo), days: Double, _ extra: [String: Any]) {

@@ -227,8 +227,8 @@ struct DeviceRowView: View {
     @ViewBuilder
     private func preflight(_ problem: String, skipped: Bool = false) -> some View {
         let override = state.overrideStatus(for: row.id)
-        let isCovered = state.isCoveredByNewProfile(row.id)
-        let tag = isCovered ? UIText.coveredByNewProfile : problem
+        let newProfile = state.newProfileName(including: row.id)
+        let tag = newProfile == nil ? problem : UIText.coveredByNewProfile
         VStack(alignment: .leading, spacing: 1) {
             Button {
                 showsPreflight = true
@@ -260,7 +260,7 @@ struct DeviceRowView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { showsPreflight = true }
         }
         .popover(isPresented: $showsPreflight, arrowEdge: .bottom) {
-            PreflightPopover(name: row.name, problem: isCovered ? UIText.coveredByNewProfileDetail : problem, deviceID: row.id)
+            PreflightPopover(name: row.name, problem: newProfile.map(UIText.coveredByNewProfileDetail) ?? problem, deviceID: row.id)
         }
     }
 
