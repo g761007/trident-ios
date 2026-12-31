@@ -260,7 +260,9 @@ struct DeviceRowView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { showsPreflight = true }
         }
         .popover(isPresented: $showsPreflight, arrowEdge: .bottom) {
-            PreflightPopover(name: row.name, problem: newProfile.map(UIText.coveredByNewProfileDetail) ?? problem, deviceID: row.id)
+            // The new profile is managed in the same way as the build's: `ProfileMatch` takes no other.
+            let detail = newProfile.map { UIText.coveredByNewProfileDetail($0, isXcodeManaged: state.appProfile?.isXcodeManaged == true) }
+            PreflightPopover(name: row.name, problem: detail ?? problem, deviceID: row.id)
         }
     }
 

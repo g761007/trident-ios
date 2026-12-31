@@ -130,8 +130,9 @@ nonisolated enum UIText {
 
     /// Only what is known: the profile includes it. Never that an install will work.
     static var coveredByNewProfile: String { String(localized: "A profile already includes this device: build again") }
-    static func coveredByNewProfileDetail(_ name: String) -> String {
-        String(localized: "The provisioning profile “\(name)” on this Mac already includes this device. Build again in Xcode; with manual signing, choose that profile first.")
+    static func coveredByNewProfileDetail(_ name: String, isXcodeManaged: Bool) -> String {
+        isXcodeManaged ? String(localized: "The provisioning profile “\(name)” on this Mac already includes this device. Build again in Xcode.")
+            : String(localized: "The provisioning profile “\(name)” on this Mac already includes this device. Build again in Xcode; with manual signing, choose that profile first.")
     }
 
     static func profileStatus(_ status: DeviceAppInfo.Status) -> (text: String, isWarning: Bool) {

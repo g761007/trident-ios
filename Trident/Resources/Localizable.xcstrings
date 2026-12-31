@@ -551,6 +551,16 @@
         }
       }
     },
+    "The provisioning profile “%@” on this Mac already includes this device. Build again in Xcode." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台 Mac 上的描述檔「%@」已經包含這台裝置。請在 Xcode 重新建置。"
+          }
+        }
+      }
+    },
     "The provisioning profile “%@” on this Mac already includes this device. Build again in Xcode; with manual signing, choose that profile first." : {
       "localizations" : {
         "zh-Hant" : {

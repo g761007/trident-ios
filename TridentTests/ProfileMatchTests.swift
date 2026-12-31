@@ -295,6 +295,14 @@ final class DeviceInfoTests {
         #expect(state.preflightProblem(for: state.devices[0]) != nil)
     }
 
+    /// With automatic signing Xcode picks the profile itself: there is nothing to choose.
+    @Test func onlyAManualProfileHasToBeChosenInXcode() {
+        let managed = UIText.coveredByNewProfileDetail("Lumen Dev", isXcodeManaged: true)
+        let manual = UIText.coveredByNewProfileDetail("Lumen Dev", isXcodeManaged: false)
+        #expect(managed.contains("“Lumen Dev”") && managed.hasSuffix("Build again in Xcode."))
+        #expect(manual.contains("“Lumen Dev”") && manual.hasSuffix("with manual signing, choose that profile first."))
+    }
+
     @Test func pastedIDsAreComparedWithTheProfileAndKnownDevices() throws {
         state.appInfo = AppBundleInfo(bundleIdentifier: "com.example.lumen", displayName: "Lumen")
         state.currentBundleID = "com.example.lumen"
