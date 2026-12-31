@@ -322,15 +322,13 @@ struct PreflightPopover: View {
     private var register: some View {
         let missing = state.devicesMissingFromProfile
         VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Button("Register This Device…") {
-                    state.registerDevice(deviceID)
-                    didCopyID = true
-                }
-                if missing.count > 1 {
-                    Button("Export These \(missing.count) Devices…") { state.exportForApple(missing) }
-                        .help(UIText.names(missing.map(\.name)))
-                }
+            Button("Register This Device…") {
+                state.registerDevice(deviceID)
+                didCopyID = true
+            }
+            if missing.count > 1 {
+                Button("Export These \(missing.count) Devices…") { state.exportForApple(missing) }
+                    .help(UIText.names(missing.map(\.name)))
             }
             Text(didCopyID ? UIText.registerCopied : UIText.registerHint)
                 .font(.caption)
