@@ -8,11 +8,15 @@ GitHub release dates. The full notes for each version are in
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-31
+
+Build 8. [Release notes](docs/release-notes/1.6.0.md).
+
 ### Added
 
 - Right-click a device to copy its ID, or its name and ID, also while it is not connected. For several checked devices, copy or export the file Apple takes for registering multiple devices.
 - **Register This Device…** on the orange tag of a device that is not in the provisioning profile: copies the ID and opens Apple's registration page.
-- The orange tag says so when a newer profile on this Mac already includes the device and only a new build is missing, with the name of that profile.
+- The orange tag says so when a newer profile on this Mac already includes the device, with the name of that profile and the advice to build again.
 - **Device Info…**: model, iOS version, ID, and whether each app's profile includes the device and until when it is valid.
 - **Deploy ▸ Check Device IDs…**: paste IDs to check their form, the current app's profile and whether Trident knows the device.
 
@@ -152,7 +156,8 @@ Released as AppDeployX 1.1.0, build 2. [Release notes](docs/release-notes/1.1.0.
 AppDeployX 1.0 has no tag, GitHub release or release notes. The app's first commit
 (2025-11-19) has version 1.0 (build 1) and installs `.app` bundles with `ios-deploy` over USB.
 
-[Unreleased]: https://github.com/g761007/trident-ios/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/g761007/trident-ios/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/g761007/trident-ios/releases/tag/v1.6.0
 [1.5.0]: https://github.com/g761007/trident-ios/releases/tag/v1.5.0
 [1.4.1]: https://github.com/g761007/trident-ios/releases/tag/v1.4.1
 [1.4.0]: https://github.com/g761007/trident-ios/releases/tag/v1.4.0
