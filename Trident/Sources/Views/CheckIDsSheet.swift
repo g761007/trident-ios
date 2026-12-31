@@ -28,7 +28,7 @@ struct CheckIDsSheet: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .frame(maxHeight: 340)     // four entries with all their notes
+                .frame(maxHeight: 360)     // four entries with all their notes
                 .fixedSize(horizontal: false, vertical: entries.count < 5)
             }
             HStack {
@@ -37,7 +37,7 @@ struct CheckIDsSheet: View {
             }
         }
         .padding(18)
-        .frame(width: 480)
+        .frame(width: 520)
     }
 
     private func row(_ entry: DeviceIDCheck) -> some View {
