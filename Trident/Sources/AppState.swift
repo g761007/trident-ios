@@ -84,6 +84,19 @@ class AppState: ObservableObject {
     }
     /// The chosen build's embedded provisioning profile, or nil (no profile, or still loading).
     @Published var appProfile: ProvisioningProfile?
+    /// The read of `appProfile` still running, if any; the result of any other read is thrown away.
+    @Published var profileReadID: UUID?
+    /// Replaced in tests.
+    var readProfile: @Sendable (URL) async -> ProvisioningProfile? = { await ProfileReader.read(appURL: $0) }
+
+    /// The profiles Xcode keeps on this Mac, for the hint that one now includes a device
+    /// (see AppState+DeviceInfo).
+    @Published var installedProfiles: [ProvisioningProfile] = []
+    var installedProfileLibrary: InstalledProfiles
+    /// The open info sheet.
+    @Published var deviceInfo: DeviceInfo?
+    /// The "Check Device IDs" sheet is open.
+    @Published var isCheckingIDs = false
 
     // MARK: .ipa files (see AppState+IPA)
 
@@ -175,10 +188,19 @@ class AppState: ObservableObject {
     @Published var logHeight: CGFloat = 128 {
         didSet { defaults.set(Double(logHeight), forKey: "LogDrawerHeight") }
     }
+    // MARK: Registering devices (see AppState+Registration); replaced in tests
+
+    var pasteboard = NSPasteboard.general
+    var openURL: (URL) -> Void = { NSWorkspace.shared.open($0) }
+    /// Asks where to save the devices file; nil when cancelled.
+    var chooseExportURL: @MainActor () -> URL? = { AppState.askForExportURL() }
+
     /// Debug UI fixture mode: no device listing, no build scan.
     var isFixture = false
     /// UI fixture: the device whose preflight popover opens by itself.
     var fixturePreflightDeviceID: String?
+    /// UI fixture: the text in the "Check Device IDs" sheet.
+    var fixtureIDText = ""
 
     // Queue & buffer for handling logs
     private let logQueue = DispatchQueue(label: "Trident.logQueue")
@@ -228,6 +250,8 @@ class AppState: ObservableObject {
         // A throwaway store keeps its unpacked apps next to its settings file.
         unpackStore = UnpackStore(root: settings.suiteName.map { URL(fileURLWithPath: $0 + "-unpacked", isDirectory: true) }
                                   ?? UnpackStore.defaultRoot)
+        // Never the real profiles in tests and UI fixtures.
+        installedProfileLibrary = InstalledProfiles(folders: settings.suiteName == nil ? InstalledProfiles.xcodeFolders : [])
         guard loadSettings else { return }
         let importReport = settings.suiteName == nil
             ? LegacyImport.run(legacy: LegacyImport.readLegacyDomain(named: Self.legacyDomainName), into: settings.defaults)

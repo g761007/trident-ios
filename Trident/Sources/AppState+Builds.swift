@@ -42,6 +42,7 @@ extension AppState {
             if case .ready(let build) = onDisk, build != currentBuild {
                 let wasActive = activeOverrideIDs
                 appInfo = try? AppBundleInfo.read(appURL: appURL)
+                readProfileNow()
                 appendLog("New build of \(currentAppName ?? "the app"): (\(build.buildNumber ?? "?")).")
                 announce(UIText.announceBuild(build.buildNumber ?? "?"))
                 for id in wasActive.subtracting(activeOverrideIDs).sorted() {

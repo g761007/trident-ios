@@ -85,7 +85,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 不在 App 的描述檔裡。請在 Apple Developer 帳號登記這支手機（Xcode 可以代勞），再重新建置。"
+            "value" : "%@ 不在 App 的描述檔裡。請在 Apple Developer 帳號註冊這台裝置（Xcode 可以代勞），再重新建置。"
           }
         }
       }
@@ -541,6 +541,36 @@
         }
       }
     },
+    "A profile already includes this device: build again" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "描述檔已經包含這台裝置，請重新建置"
+          }
+        }
+      }
+    },
+    "The provisioning profile “%@” on this Mac already includes this device. Build again in Xcode." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台 Mac 上的描述檔「%@」已經包含這台裝置。請在 Xcode 重新建置。"
+          }
+        }
+      }
+    },
+    "The provisioning profile “%@” on this Mac already includes this device. Build again in Xcode; with manual signing, choose that profile first." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台 Mac 上的描述檔「%@」已經包含這台裝置。請在 Xcode 重新建置；如果是手動簽章，要先選到這份描述檔。"
+          }
+        }
+      }
+    },
     "Add Build Folder…" : {
       "localizations" : {
         "zh-Hant" : {
@@ -566,7 +596,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把這支手機加進描述檔再重新建置，或改用包含它的 build。"
+            "value" : "把這台裝置加進描述檔再重新建置，或改用包含它的 build。"
           }
         }
       }
@@ -767,6 +797,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在取消⋯"
+          }
+        }
+      }
+    },
+    "Check Device IDs" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢查裝置 ID"
+          }
+        }
+      }
+    },
+    "Check Device IDs…" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢查裝置 ID⋯"
           }
         }
       }
@@ -981,6 +1031,16 @@
         }
       }
     },
+    "Copies the device ID and opens Apple's registration page: paste it there. After registering, update the profile and build again." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "會複製裝置 ID，並打開 Apple 的註冊頁面，貼上就好。註冊後要更新描述檔、重新建置。"
+          }
+        }
+      }
+    },
     "Copy" : {
       "localizations" : {
         "zh-Hant" : {
@@ -991,12 +1051,62 @@
         }
       }
     },
+    "Copy Device ID" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製裝置 ID"
+          }
+        }
+      }
+    },
+    "Copy for Apple Registration" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製成 Apple 註冊格式"
+          }
+        }
+      }
+    },
+    "Copy for Apple Registration (%lld Devices)" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製成 Apple 註冊格式（%lld 台）"
+          }
+        }
+      }
+    },
+    "Copy Name and ID" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製名稱和 ID"
+          }
+        }
+      }
+    },
     "Couldn't open %@. %@" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法打開 %1$@。%2$@"
+          }
+        }
+      }
+    },
+    "Couldn't save the devices file: %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存裝置檔案：%@"
           }
         }
       }
@@ -1051,6 +1161,46 @@
         }
       }
     },
+    "Device ID" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裝置 ID"
+          }
+        }
+      }
+    },
+    "Device ID copied: paste it on the page. After registering, update the profile and build again." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已複製裝置 ID，貼到頁面就好。註冊後要更新描述檔、重新建置。"
+          }
+        }
+      }
+    },
+    "Device IDs" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裝置 ID"
+          }
+        }
+      }
+    },
+    "Device Info…" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裝置資訊⋯"
+          }
+        }
+      }
+    },
     "Devices" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1067,6 +1217,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "手機：%1$@，共 %2$lld 台，按一下選群組"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
           }
         }
       }
@@ -1097,6 +1257,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已手動修改 ·"
+          }
+        }
+      }
+    },
+    "Enterprise provisioning profile: any device" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "企業版描述檔：不限裝置"
+          }
+        }
+      }
+    },
+    "Export for Apple Registration (%lld Devices)…" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出成 Apple 註冊檔案（%lld 台）⋯"
+          }
+        }
+      }
+    },
+    "Export for Apple Registration…" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出成 Apple 註冊檔案⋯"
+          }
+        }
+      }
+    },
+    "Export These %lld Devices…" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出這 %lld 台⋯"
           }
         }
       }
@@ -1147,6 +1347,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "群組（只換勾選，不換 App）"
+          }
+        }
+      }
+    },
+    "Has the form of a device ID" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "格式正確"
           }
         }
       }
@@ -1337,6 +1547,19 @@
         }
       }
     },
+    "iOS" : {
+      "shouldTranslate" : false
+    },
+    "Is it in each app's provisioning profile?" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各 App 的描述檔有沒有包含這台裝置"
+          }
+        }
+      }
+    },
     "It does not hold an iOS app." : {
       "localizations" : {
         "zh-Hant" : {
@@ -1413,6 +1636,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "剛建置 · %@"
+          }
+        }
+      }
+    },
+    "Known device: %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "認得的裝置：%@"
           }
         }
       }
@@ -1537,6 +1770,16 @@
         }
       }
     },
+    "Model" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "型號"
+          }
+        }
+      }
+    },
     "Name" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1583,6 +1826,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "剛建置 %1$@：重試會改裝它，不是上一批的 %2$@"
+          }
+        }
+      }
+    },
+    "No apps in the list yet." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清單裡還沒有 App。"
           }
         }
       }
@@ -1657,6 +1910,16 @@
         }
       }
     },
+    "No readable provisioning profile" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有讀得到的描述檔"
+          }
+        }
+      }
+    },
     "No simulator build of %@. In Xcode, choose a simulator as the run destination and build (⌘B); Trident finds it." : {
       "localizations" : {
         "zh-Hant" : {
@@ -1673,6 +1936,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "勾選的手機目前都不能安裝，請看各列的說明。"
+          }
+        }
+      }
+    },
+    "Not a device ID: it has 40 digits and letters (0–9, A–F), or 8 and 16 with a hyphen between them" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不是裝置 ID：應該是 40 個數字和字母（0–9、A–F），或 8 個和 16 個、中間有連字號"
           }
         }
       }
@@ -1757,6 +2030,16 @@
         }
       }
     },
+    "Not the ID of an iPhone or iPad: simulators and Xcode's own identifiers look like this" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不是 iPhone 或 iPad 的 ID：模擬器和 Xcode 自己的識別碼長這樣"
+          }
+        }
+      }
+    },
     "On device: %@ (%@) · %@" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1819,6 +2102,16 @@
         }
       }
     },
+    "Open Apple's Registration Page" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開 Apple 的註冊頁面"
+          }
+        }
+      }
+    },
     "Open Xcode" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1859,6 +2152,16 @@
         }
       }
     },
+    "Paste one or more device IDs. A name next to an ID is fine." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼上一個或多個裝置 ID，旁邊有名稱也沒關係。"
+          }
+        }
+      }
+    },
     "Preflight: %@" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1875,6 +2178,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "把 App 裝到手機，兩步"
+          }
+        }
+      }
+    },
+    "Reading the provisioning profile…" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "描述檔讀取中⋯"
           }
         }
       }
@@ -1915,6 +2228,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "安裝完成後才能重新整理。"
+          }
+        }
+      }
+    },
+    "Register This Device…" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "註冊這台裝置⋯"
           }
         }
       }
@@ -2139,6 +2462,16 @@
         }
       }
     },
+    "Status" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "狀態"
+          }
+        }
+      }
+    },
     "Switch" : {
       "localizations" : {
         "zh-Hant" : {
@@ -2165,6 +2498,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "切換到 %@"
+          }
+        }
+      }
+    },
+    "The .ipa is not unpacked: choose the app to see its profile" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".ipa 還沒解開，選這個 App 才看得到描述檔"
+          }
+        }
+      }
+    },
+    "The provisioning profile does not include this device" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "描述檔不包含這台裝置"
+          }
+        }
+      }
+    },
+    "The provisioning profile includes this device" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "描述檔包含這台裝置"
           }
         }
       }
@@ -2339,6 +2702,16 @@
         }
       }
     },
+    "Trident has not seen this device" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trident 沒看過這台裝置"
+          }
+        }
+      }
+    },
     "Turn it on in Settings > Privacy & Security > Developer Mode, restart the device, then try again." : {
       "localizations" : {
         "zh-Hant" : {
@@ -2419,6 +2792,16 @@
         }
       }
     },
+    "Upload the exported file on Apple's page under “Register Multiple Devices”." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出的檔案要到 Apple 頁面的「註冊多部裝置」上傳。"
+          }
+        }
+      }
+    },
     "Use Device Build" : {
       "localizations" : {
         "zh-Hant" : {
@@ -2435,6 +2818,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "改用模擬器 build"
+          }
+        }
+      }
+    },
+    "valid until %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 到期"
           }
         }
       }
@@ -2534,7 +2927,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這支手機"
+            "value" : "這台裝置"
           }
         }
       }

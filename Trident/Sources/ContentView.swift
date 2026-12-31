@@ -49,6 +49,8 @@ struct ContentView: View {
             if case .success(let url) = result { state.selectApp(url, source: "chooser") }
         }
         .onChange(of: state.chooseAppRequest) { isChoosingApp = true }
+        .sheet(item: $state.deviceInfo) { DeviceInfoSheet(info: $0) }
+        .sheet(isPresented: $state.isCheckingIDs) { CheckIDsSheet(text: state.fixtureIDText) }
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = AppState.openable(in: urls) else { return false }
             state.selectApp(url, source: "drop")
@@ -71,6 +73,7 @@ struct ContentView: View {
             // Again each time: the first archive, or a new location in Xcode, makes a new folder.
             if !SettingsStore.isTestHost { state.watchBuildFolders() }
             state.rescanBuilds()
+            state.loadInstalledProfiles()
             // Simulators only: listing them is local and quick, and never touches the phones.
             if !SettingsStore.isTestHost { state.refreshSimulators() }
         }

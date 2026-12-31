@@ -110,6 +110,63 @@ nonisolated enum UIText {
         String(localized: "⌘\(slot) has no app · no change")
     }
 
+    // MARK: Registering devices
+
+    static func copyForApple(_ count: Int) -> String {
+        count > 1 ? String(localized: "Copy for Apple Registration (\(count) Devices)") : String(localized: "Copy for Apple Registration")
+    }
+    static func exportForApple(_ count: Int) -> String {
+        count > 1 ? String(localized: "Export for Apple Registration (\(count) Devices)…") : String(localized: "Export for Apple Registration…")
+    }
+    static var registerHint: String {
+        String(localized: "Copies the device ID and opens Apple's registration page: paste it there. After registering, update the profile and build again.")
+    }
+    static var registerCopied: String {
+        String(localized: "Device ID copied: paste it on the page. After registering, update the profile and build again.")
+    }
+    static func exportFailed(_ reason: String) -> String { String(localized: "Couldn't save the devices file: \(reason)") }
+
+    // MARK: What a provisioning profile says about a device
+
+    /// Only what is known: the profile includes it. Never that an install will work.
+    static var coveredByNewProfile: String { String(localized: "A profile already includes this device: build again") }
+    static func coveredByNewProfileDetail(_ name: String, isXcodeManaged: Bool) -> String {
+        isXcodeManaged ? String(localized: "The provisioning profile “\(name)” on this Mac already includes this device. Build again in Xcode.")
+            : String(localized: "The provisioning profile “\(name)” on this Mac already includes this device. Build again in Xcode; with manual signing, choose that profile first.")
+    }
+
+    static func profileStatus(_ status: DeviceAppInfo.Status) -> (text: String, isWarning: Bool) {
+        func until(_ text: String, _ date: Date?) -> String {
+            guard let date else { return text }
+            return text + " · " + String(localized: "valid until \(date.formatted(date: .abbreviated, time: .omitted))")
+        }
+        switch status {
+        case .profile(.includes(let date)): return (until(String(localized: "The provisioning profile includes this device"), date), false)
+        case .profile(.allDevices(let date)): return (until(String(localized: "Enterprise provisioning profile: any device"), date), false)
+        case .profile(.missing(let date)): return (until(String(localized: "The provisioning profile does not include this device"), date), true)
+        case .profile(.expired(let date)): return (Preflight.expired(date), true)
+        case .profile(.store): return (Preflight.forStore, true)
+        case .coveredByNewProfile: return (coveredByNewProfile, true)
+        case .reading: return (String(localized: "Reading the provisioning profile…"), false)
+        case .noProfile: return (String(localized: "No readable provisioning profile"), false)
+        case .simulatorBuild: return (buildKind(.simulator), false)
+        case .notUnpacked: return (String(localized: "The .ipa is not unpacked: choose the app to see its profile"), false)
+        case .noBuild: return (String(localized: "Build not found"), false)
+        }
+    }
+
+    // MARK: Check Device IDs
+
+    static var notAnID: String {
+        String(localized: "Not a device ID: it has 40 digits and letters (0–9, A–F), or 8 and 16 with a hyphen between them")
+    }
+    static var otherID: String {
+        String(localized: "Not the ID of an iPhone or iPad: simulators and Xcode's own identifiers look like this")
+    }
+    static var isDeviceID: String { String(localized: "Has the form of a device ID") }
+    static func knownDevice(_ name: String) -> String { String(localized: "Known device: \(name)") }
+    static var unknownDevice: String { String(localized: "Trident has not seen this device") }
+
     // MARK: Device table header
 
     /// The page title already names the app, so the header does not (design QA T48).

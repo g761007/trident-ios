@@ -145,6 +145,8 @@ struct DeviceRowView: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .contentShape(Rectangle())
+        .contextMenu { DeviceMenuItems(deviceID: row.id) }
     }
 
     /// "iPhone · iOS 26.2 · USB", "iPhone 17 Pro · iOS 27.0 · Simulator" or "Not connected".
@@ -225,11 +227,13 @@ struct DeviceRowView: View {
     @ViewBuilder
     private func preflight(_ problem: String, skipped: Bool = false) -> some View {
         let override = state.overrideStatus(for: row.id)
+        let newProfile = state.newProfileName(including: row.id)
+        let tag = newProfile == nil ? problem : UIText.coveredByNewProfile
         VStack(alignment: .leading, spacing: 1) {
             Button {
                 showsPreflight = true
             } label: {
-                Label(problem, systemImage: "exclamationmark.triangle")
+                Label(tag, systemImage: "exclamationmark.triangle")
                     .lineLimit(1)
                     .font(.callout)
                     .padding(.horizontal, 6).padding(.vertical, 1)
@@ -237,8 +241,8 @@ struct DeviceRowView: View {
                     .foregroundStyle(.orange)
             }
             .buttonStyle(.plain)
-            .help(problem)
-            .accessibilityLabel(Text("Preflight: \(problem)"))
+            .help(tag)
+            .accessibilityLabel(Text("Preflight: \(tag)"))
             switch override {
             case .active:
                 HStack(spacing: 4) {
@@ -256,7 +260,9 @@ struct DeviceRowView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { showsPreflight = true }
         }
         .popover(isPresented: $showsPreflight, arrowEdge: .bottom) {
-            PreflightPopover(name: row.name, problem: problem, deviceID: row.id)
+            // The new profile is managed in the same way as the build's: `ProfileMatch` takes no other.
+            let detail = newProfile.map { UIText.coveredByNewProfileDetail($0, isXcodeManaged: state.appProfile?.isXcodeManaged == true) }
+            PreflightPopover(name: row.name, problem: detail ?? problem, deviceID: row.id)
         }
     }
 
@@ -287,11 +293,16 @@ struct PreflightPopover: View {
     let name: String
     let problem: String
     let deviceID: String
+    @State private var didCopyID = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("\(name) was stopped by the preflight check").font(.headline)
             Text(problem).fixedSize(horizontal: false, vertical: true)
+            if state.canRegister(deviceID) {
+                register
+                Divider()
+            }
             Toggle(isOn: Binding(get: { state.overrideStatus(for: deviceID) == .active },
                                  set: { state.setInstallAnyway($0, deviceID: deviceID) })) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -306,6 +317,29 @@ struct PreflightPopover: View {
         }
         .padding(14)
         .frame(width: 320)
+    }
+
+    /// For a device missing from the profile: register it, or export all that are missing.
+    @ViewBuilder
+    private var register: some View {
+        let missing = state.devicesMissingFromProfile(clicked: deviceID)
+        VStack(alignment: .leading, spacing: 4) {
+            Button("Register This Device…") {
+                state.registerDevice(deviceID)
+                didCopyID = true
+            }
+            if missing.count > 1 {
+                Button("Export These \(missing.count) Devices…") { state.exportForApple(missing) }
+                    .help(UIText.names(missing.map(\.name)))
+            }
+            Group {
+                Text(didCopyID ? UIText.registerCopied : UIText.registerHint)
+                if missing.count > 1 { Text("Upload the exported file on Apple's page under “Register Multiple Devices”.") }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 

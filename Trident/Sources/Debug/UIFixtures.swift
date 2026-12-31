@@ -5,7 +5,8 @@
 //  Debug builds only: fake apps, devices and batches for checking the interface without a
 //  phone (spec mockups AF01–AF15, plus SIM01: phones and simulators, ARC01 and ARC02: a newer
 //  archive offered and chosen, IPA01–IPA04: unpacking an .ipa, one chosen, one that can't
-//  install, one refused). Launch with `-UIFixture AF05` and optionally
+//  install, one refused, DEV01–DEV04: devices missing from the profile, one that a new profile
+//  includes, the device info, checking IDs). Launch with `-UIFixture AF05` and optionally
 //  `-UIFixtureAppearance dark`. Uses a throwaway settings store; never lists devices,
 //  scans builds or installs. Release builds do not contain this file's code.
 //
@@ -30,6 +31,9 @@ enum UIFixtures {
 
     private static var zh: Bool { Bundle.main.preferredLocalizations.first?.hasPrefix("zh") == true }
     private static func phone(_ letter: String) -> String { zh ? "測試機 \(letter)" : "Test \(letter)" }
+
+    /// A fake UDID in the form of a real one, so the device menu has everything.
+    private static func id(_ letter: String) -> String { "00000000-000000000000000\(letter)" }
 
     /// Fake device builds in a temporary folder: real Info.plist and signature times,
     /// so the build header, build menu and retry checks read them like real builds.
@@ -57,7 +61,7 @@ enum UIFixtures {
     }
 
     private static func device(_ letter: String, os: String, wifi: Bool = false) -> Device {
-        var d = Device(id: "fixture-\(letter)", name: phone(letter), osVersion: os, connection: wifi ? .wifi : .usb,
+        var d = Device(id: id(letter), name: phone(letter), osVersion: os, connection: wifi ? .wifi : .usb,
                        backend: .devicectl, kind: .iPhone)
         d.model = ["A": "iPhone 17 Pro", "B": "iPhone 16", "C": "iPhone 15 Pro", "D": "iPhone XS"][letter]
         return d
@@ -70,7 +74,7 @@ enum UIFixtures {
     }
 
     private static func result(_ letter: String, _ outcome: DeviceOutcome, build: String, ago: TimeInterval) -> DeviceResult {
-        DeviceResult(deviceID: "fixture-\(letter)", deviceName: phone(letter), outcome: outcome, buildNumber: build,
+        DeviceResult(deviceID: id(letter), deviceName: phone(letter), outcome: outcome, buildNumber: build,
                      at: Date().addingTimeInterval(-ago))
     }
 
@@ -95,7 +99,7 @@ enum UIFixtures {
         state.devices = [a, b, c]
         state.groups = [DeviceGroup(name: "Lumen QA", members: [.init(id: a.id, name: a.name), .init(id: b.id, name: b.name)],
                                     bundleIDs: ["com.example.lumen"]),
-                        DeviceGroup(name: "Tidepool QA", members: [.init(id: c.id, name: c.name), .init(id: "fixture-D", name: phone("D"))],
+                        DeviceGroup(name: "Tidepool QA", members: [.init(id: c.id, name: c.name), .init(id: id("D"), name: phone("D"))],
                                     bundleIDs: ["com.example.tidepool"])]
         state.records["com.example.lumen"] = AppBatchRecord(bundleID: "com.example.lumen", startedAt: Date().addingTimeInterval(-day),
             results: [result("A", .installed, build: "317", ago: day), result("B", .installed, build: "317", ago: day)])
@@ -103,10 +107,10 @@ enum UIFixtures {
             results: [result("C", .installed, build: "91", ago: day), result("D", .installed, build: "91", ago: day)])
         state.records["com.example.orbit"] = AppBatchRecord(bundleID: "com.example.orbit", startedAt: Date().addingTimeInterval(-14 * day),
             results: [result("A", .installed, build: "7", ago: 14 * day)])
-        state.history = ["fixture-A": ["com.example.lumen": result("A", .installed, build: "317", ago: day)],
-                         "fixture-B": ["com.example.lumen": result("B", .installed, build: "317", ago: day)],
-                         "fixture-C": ["com.example.tidepool": result("C", .installed, build: "91", ago: day)],
-                         "fixture-D": ["com.example.tidepool": result("D", .installed, build: "91", ago: day)]]
+        state.history = [id("A"): ["com.example.lumen": result("A", .installed, build: "317", ago: day)],
+                         id("B"): ["com.example.lumen": result("B", .installed, build: "317", ago: day)],
+                         id("C"): ["com.example.tidepool": result("C", .installed, build: "91", ago: day)],
+                         id("D"): ["com.example.tidepool": result("D", .installed, build: "91", ago: day)]]
         state.launchAfterInstall = true
         let lumenID = "com.example.lumen"
         switch name {
@@ -238,6 +242,36 @@ enum UIFixtures {
             state.appURL = app.0
             state.appProfile = ProvisioningProfile(provisionedDevices: name == "IPA02" ? [a.id.uppercased(), b.id.uppercased()] : nil)
             if name == "IPA03" { state.fixturePreflightDeviceID = a.id }
+        case "DEV01", "DEV02":
+            // Only A is in the build's profile; D is checked and not connected.
+            func profile(_ letters: [String], age: Double = 30) -> ProvisioningProfile {
+                ProvisioningProfile(name: "iOS Team Provisioning Profile: \(lumenID)", provisionedDevices: Set(letters.map { id($0) }),
+                                    expirationDate: Date().addingTimeInterval(90 * day), teams: ["TEAMID0000"], appID: "PREFIX0000.\(lumenID)",
+                                    isDevelopment: true, isXcodeManaged: true, creationDate: Date().addingTimeInterval(-age * day))
+            }
+            state.switchApp(to: lumenID)
+            state.selection = TargetSelection(checked: [a.id, b.id, d.id], basis: .lastBatch(matchingGroupID: nil), isEdited: true)
+            state.appProfile = profile(["A"])
+            if name == "DEV02" { state.installedProfiles = [profile(["A", "B"], age: 0)] }
+            state.fixturePreflightDeviceID = b.id
+        case "DEV03":
+            func embed(_ app: (URL, AppBundleInfo), days: Double, _ extra: [String: Any]) {
+                var plist = extra
+                plist["ExpirationDate"] = Date().addingTimeInterval(days * day)
+                try? PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+                    .write(to: app.0.appendingPathComponent(ProfileReader.fileName))
+            }
+            embed(lumen, days: 90, ["ProvisionedDevices": [a.id, b.id]])
+            embed(tidepool, days: 200, ["ProvisionedDevices": [c.id]])
+            embed(orbit, days: 300, ["ProvisionsAllDevices": true])
+            embed(quill, days: -3, ["ProvisionedDevices": [a.id]])
+            state.switchApp(to: lumenID)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { state.showDeviceInfo(a.id) }
+        case "DEV04":
+            state.switchApp(to: lumenID)
+            state.appProfile = ProvisioningProfile(provisionedDevices: [a.id], expirationDate: Date().addingTimeInterval(90 * day))
+            state.fixtureIDText = "\(a.name): \(a.id)\n00000000-000000000000000E\n00000000-0000-0000-0000-00000000000F\n00000000-0000"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { state.isCheckingIDs = true }
         case "AF15":
             state.devices = [a, b, c, d]
             state.switchApp(to: lumenID)

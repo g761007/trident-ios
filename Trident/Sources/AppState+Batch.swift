@@ -17,14 +17,32 @@ extension AppState {
     /// Reads the chosen app's provisioning profile in the background for the preflight check.
     func loadProfile() {
         appProfile = nil
+        profileReadID = nil
         guard let url = appURL, !isFixture else { return }   // a UI fixture sets its own
+        let id = UUID()
+        profileReadID = id
         Task {
-            let profile = await ProfileReader.read(appURL: url)
-            guard appURL == url else { return }   // another app was chosen meanwhile
-            appProfile = profile
-            if profile == nil {
-                appendLog("No readable embedded.mobileprovision; the provisioning profile check is skipped.")
-            }
+            let profile = await readProfile(url)
+            // Another app was chosen, or the profile was read again, meanwhile.
+            guard profileReadID == id else { return }
+            profileWasRead(profile)
+        }
+    }
+
+    /// Reads the profile at once: the build was replaced at the same path, or is about to be
+    /// installed while its profile is still being read. The check must not use the profile of the
+    /// build before, nor run without one. A read still running no longer counts.
+    func readProfileNow() {
+        guard let appURL, !isFixture else { return }
+        profileWasRead(ProfileReader.readDirectly(appURL.appendingPathComponent(ProfileReader.fileName)))
+    }
+
+    private func profileWasRead(_ profile: ProvisioningProfile?) {
+        profileReadID = nil
+        appProfile = profile
+        loadInstalledProfiles()
+        if profile == nil {
+            appendLog("No readable embedded.mobileprovision; the provisioning profile check is skipped.")
         }
     }
 
@@ -106,7 +124,10 @@ extension AppState {
         switch result {
         case .ready(let build) where build != currentBuild:
             appInfo = try? AppBundleInfo.read(appURL: appURL)
+            readProfileNow()
             appendLog("The build on disk changed: now (\(build.buildNumber ?? "?")).")
+        case .ready where profileReadID != nil:
+            readProfileNow()
         case .badBundleID:
             appInfo = nil       // the page says why
         case .ready, .unreadable:
@@ -217,6 +238,7 @@ extension AppState {
             engine.rerun(ids: ids, launchAfterInstall: launchAfterInstall, maxConcurrent: maxConcurrentInstalls)
         case .newBuild(let build):
             appInfo = try? AppBundleInfo.read(appURL: appURL)
+            readProfileNow()
             appendLog("=== Retry with the new build (\(build.buildNumber ?? "?")): \(ids.count) device(s) ===")
             // The build may now be the other kind (device or simulator) than some devices need.
             let jobs = batch.jobsForNewBuildRetry(ids).map { job -> DeviceJob in
