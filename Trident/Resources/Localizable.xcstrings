@@ -981,6 +981,16 @@
         }
       }
     },
+    "Copies the device ID and opens Apple's registration page: paste it there. After registering, update the profile and build again." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "會複製裝置 ID，並打開 Apple 的註冊頁面，貼上就好。註冊後要更新描述檔、重新建置。"
+          }
+        }
+      }
+    },
     "Copy" : {
       "localizations" : {
         "zh-Hant" : {
@@ -991,12 +1001,62 @@
         }
       }
     },
+    "Copy Device ID" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製裝置 ID"
+          }
+        }
+      }
+    },
+    "Copy for Apple Registration" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製成 Apple 註冊格式"
+          }
+        }
+      }
+    },
+    "Copy for Apple Registration (%lld Devices)" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製成 Apple 註冊格式（%lld 台）"
+          }
+        }
+      }
+    },
+    "Copy Name and ID" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製名稱和 ID"
+          }
+        }
+      }
+    },
     "Couldn't open %@. %@" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法打開 %1$@。%2$@"
+          }
+        }
+      }
+    },
+    "Couldn't save the devices file: %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存裝置檔案：%@"
           }
         }
       }
@@ -1051,6 +1111,16 @@
         }
       }
     },
+    "Device ID copied: paste it on the page. After registering, update the profile and build again." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已複製裝置 ID，貼到頁面就好。註冊後要更新描述檔、重新建置。"
+          }
+        }
+      }
+    },
     "Devices" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1097,6 +1167,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已手動修改 ·"
+          }
+        }
+      }
+    },
+    "Export for Apple Registration (%lld Devices)…" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出成 Apple 註冊檔案（%lld 台）⋯"
+          }
+        }
+      }
+    },
+    "Export for Apple Registration…" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出成 Apple 註冊檔案⋯"
+          }
+        }
+      }
+    },
+    "Export These %lld Devices…" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出這 %lld 台⋯"
           }
         }
       }
@@ -1819,6 +1919,16 @@
         }
       }
     },
+    "Open Apple's Registration Page" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開 Apple 的註冊頁面"
+          }
+        }
+      }
+    },
     "Open Xcode" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1915,6 +2025,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "安裝完成後才能重新整理。"
+          }
+        }
+      }
+    },
+    "Register This Device…" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "註冊這台裝置⋯"
           }
         }
       }

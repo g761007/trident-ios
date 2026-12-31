@@ -175,6 +175,13 @@ class AppState: ObservableObject {
     @Published var logHeight: CGFloat = 128 {
         didSet { defaults.set(Double(logHeight), forKey: "LogDrawerHeight") }
     }
+    // MARK: Registering devices (see AppState+Registration); replaced in tests
+
+    var pasteboard = NSPasteboard.general
+    var openURL: (URL) -> Void = { NSWorkspace.shared.open($0) }
+    /// Asks where to save the devices file; nil when cancelled.
+    lazy var chooseExportURL: () -> URL? = Self.askForExportURL
+
     /// Debug UI fixture mode: no device listing, no build scan.
     var isFixture = false
     /// UI fixture: the device whose preflight popover opens by itself.

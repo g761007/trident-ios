@@ -110,6 +110,22 @@ nonisolated enum UIText {
         String(localized: "⌘\(slot) has no app · no change")
     }
 
+    // MARK: Registering devices
+
+    static func copyForApple(_ count: Int) -> String {
+        count > 1 ? String(localized: "Copy for Apple Registration (\(count) Devices)") : String(localized: "Copy for Apple Registration")
+    }
+    static func exportForApple(_ count: Int) -> String {
+        count > 1 ? String(localized: "Export for Apple Registration (\(count) Devices)…") : String(localized: "Export for Apple Registration…")
+    }
+    static var registerHint: String {
+        String(localized: "Copies the device ID and opens Apple's registration page: paste it there. After registering, update the profile and build again.")
+    }
+    static var registerCopied: String {
+        String(localized: "Device ID copied: paste it on the page. After registering, update the profile and build again.")
+    }
+    static func exportFailed(_ reason: String) -> String { String(localized: "Couldn't save the devices file: \(reason)") }
+
     // MARK: Device table header
 
     /// The page title already names the app, so the header does not (design QA T48).

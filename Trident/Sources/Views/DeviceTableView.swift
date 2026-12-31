@@ -145,6 +145,8 @@ struct DeviceRowView: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .contentShape(Rectangle())
+        .contextMenu { DeviceMenuItems(deviceID: row.id) }
     }
 
     /// "iPhone · iOS 26.2 · USB", "iPhone 17 Pro · iOS 27.0 · Simulator" or "Not connected".
@@ -287,11 +289,16 @@ struct PreflightPopover: View {
     let name: String
     let problem: String
     let deviceID: String
+    @State private var didCopyID = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("\(name) was stopped by the preflight check").font(.headline)
             Text(problem).fixedSize(horizontal: false, vertical: true)
+            if state.canRegister(deviceID) {
+                register
+                Divider()
+            }
             Toggle(isOn: Binding(get: { state.overrideStatus(for: deviceID) == .active },
                                  set: { state.setInstallAnyway($0, deviceID: deviceID) })) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -306,6 +313,28 @@ struct PreflightPopover: View {
         }
         .padding(14)
         .frame(width: 320)
+    }
+
+    /// For a device missing from the profile: register it, or export all that are missing.
+    @ViewBuilder
+    private var register: some View {
+        let missing = state.devicesMissingFromProfile
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Button("Register This Device…") {
+                    state.registerDevice(deviceID)
+                    didCopyID = true
+                }
+                if missing.count > 1 {
+                    Button("Export These \(missing.count) Devices…") { state.exportForApple(missing) }
+                        .help(UIText.names(missing.map(\.name)))
+                }
+            }
+            Text(didCopyID ? UIText.registerCopied : UIText.registerHint)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 

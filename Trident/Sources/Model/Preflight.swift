@@ -17,7 +17,7 @@ nonisolated enum Preflight {
         if profile?.isForStore == true, !device.isSimulator {
             return String(localized: "This build is signed for the App Store or TestFlight, which can't be installed directly. Export it for Release Testing (Ad Hoc) or Debugging (Development).")
         }
-        if profile?.includes(deviceID: device.id) == false {
+        if isMissingFromProfile(deviceID: device.id, profile: profile, now: now) {
             return String(localized: "\(device.name) is not in the app's provisioning profile. Register the device in your Apple Developer account (Xcode can do it), then build again.")
         }
         if let minimum = app.minimumOSVersion,
@@ -31,6 +31,12 @@ nonisolated enum Preflight {
             return String(localized: "This app supports \(supported) only; \(device.name) is an \(kind.rawValue).")
         }
         return nil
+    }
+
+    /// The profile is still valid and lists its devices, but not this one: registering it helps.
+    static func isMissingFromProfile(deviceID: String, profile: ProvisioningProfile?, now: Date = Date()) -> Bool {
+        if let expiry = profile?.expirationDate, expiry < now { return false }
+        return profile?.includes(deviceID: deviceID) == false
     }
 
     /// Compares dotted version strings numerically; missing parts count as 0 ("17" == "17.0.0").

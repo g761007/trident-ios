@@ -64,11 +64,13 @@ struct SidebarView: View {
                         .selectionDisabled()
                         .accessibilityLabel(Text("\(device.name), \(device.connection.displayName) connected"))
                         .accessibilityAddTraits(.isButton)
+                        .contextMenu { DeviceMenuItems(deviceID: device.id) }
                 }
                 ForEach(state.offlineKnownDevices, id: \.id) { device in
                     SidebarDeviceRow(name: device.name, connection: String(localized: "Not connected"), isConnected: false)
                         .selectionDisabled()
                         .accessibilityLabel(Text("\(device.name), not connected"))
+                        .contextMenu { DeviceMenuItems(deviceID: device.id) }
                 }
             } header: {
                 Text("Devices")
