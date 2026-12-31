@@ -19,13 +19,17 @@ nonisolated enum ProfileReader {
         return ProvisioningProfile.parse(result.output)
     }
 
-    /// Whether the app is signed for the App Store or TestFlight; false when that can't be told.
-    /// For the scan, which looks at several apps: takes the plist as it stands in the signed file
-    /// instead of starting `security` for each one.
-    static func isForStore(appURL: URL) -> Bool {
-        guard let data = try? SmallFile.read(appURL.appendingPathComponent(fileName), followsLinks: false),
+    /// Reads a profile from its plist as it stands in the signed file, instead of starting
+    /// `security` for each one: for looking at several files.
+    static func readDirectly(_ url: URL) -> ProvisioningProfile? {
+        guard let data = try? SmallFile.read(url, followsLinks: false),
               let start = data.range(of: Data("<?xml".utf8))?.lowerBound,
-              let end = data.range(of: Data("</plist>".utf8), in: start..<data.endIndex)?.upperBound else { return false }
-        return ProvisioningProfile.parse(String(decoding: data[start..<end], as: UTF8.self))?.isForStore ?? false
+              let end = data.range(of: Data("</plist>".utf8), in: start..<data.endIndex)?.upperBound else { return nil }
+        return ProvisioningProfile.parse(String(decoding: data[start..<end], as: UTF8.self))
+    }
+
+    /// Whether the app is signed for the App Store or TestFlight; false when that can't be told.
+    static func isForStore(appURL: URL) -> Bool {
+        readDirectly(appURL.appendingPathComponent(fileName))?.isForStore ?? false
     }
 }

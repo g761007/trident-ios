@@ -43,6 +43,7 @@ struct DeployCommands: Commands {
             Button("Refresh Devices") { state.refreshDevices() }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(state.isRefreshing || state.isInstalling)
+            Button("Check Device IDs…") { state.isCheckingIDs = true }
             Toggle("Launch After Install", isOn: $state.launchAfterInstall)
                 .disabled(state.isInstalling)
         }

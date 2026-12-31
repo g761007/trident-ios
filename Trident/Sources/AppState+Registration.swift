@@ -34,10 +34,10 @@ extension AppState {
     // MARK: A device missing from the profile
 
     func canRegister(_ id: String) -> Bool {
-        Preflight.isMissingFromProfile(deviceID: id, profile: appProfile) && registrable(id) != nil
+        Preflight.isMissingFromProfile(deviceID: id, profile: appProfile) && !isCoveredByNewProfile(id) && registrable(id) != nil
     }
 
-    /// Every device on the page that the chosen build's profile does not list.
+    /// Every device on the page that has to be registered for the chosen build.
     var devicesMissingFromProfile: [RegistrableDevice] {
         tableRows.map(\.id).filter(canRegister).compactMap(registrable)
     }

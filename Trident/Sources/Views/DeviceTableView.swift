@@ -227,11 +227,13 @@ struct DeviceRowView: View {
     @ViewBuilder
     private func preflight(_ problem: String, skipped: Bool = false) -> some View {
         let override = state.overrideStatus(for: row.id)
+        let isCovered = state.isCoveredByNewProfile(row.id)
+        let tag = isCovered ? UIText.coveredByNewProfile : problem
         VStack(alignment: .leading, spacing: 1) {
             Button {
                 showsPreflight = true
             } label: {
-                Label(problem, systemImage: "exclamationmark.triangle")
+                Label(tag, systemImage: "exclamationmark.triangle")
                     .lineLimit(1)
                     .font(.callout)
                     .padding(.horizontal, 6).padding(.vertical, 1)
@@ -239,8 +241,8 @@ struct DeviceRowView: View {
                     .foregroundStyle(.orange)
             }
             .buttonStyle(.plain)
-            .help(problem)
-            .accessibilityLabel(Text("Preflight: \(problem)"))
+            .help(tag)
+            .accessibilityLabel(Text("Preflight: \(tag)"))
             switch override {
             case .active:
                 HStack(spacing: 4) {
@@ -258,7 +260,7 @@ struct DeviceRowView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { showsPreflight = true }
         }
         .popover(isPresented: $showsPreflight, arrowEdge: .bottom) {
-            PreflightPopover(name: row.name, problem: problem, deviceID: row.id)
+            PreflightPopover(name: row.name, problem: isCovered ? UIText.coveredByNewProfileDetail : problem, deviceID: row.id)
         }
     }
 

@@ -12,6 +12,12 @@ nonisolated struct ProvisioningProfile: Equatable, Sendable {
     var provisionedDevices: Set<String>?
     var provisionsAllDevices = false
     var expirationDate: Date?
+    /// `TeamIdentifier`; empty when missing.
+    var teams: Set<String> = []
+    /// The App ID with its prefix, e.g. "<prefix>.com.example.app" or "<prefix>.*".
+    var appID: String?
+    /// Development (`get-task-allow` on) or distribution, e.g. Ad Hoc; nil when the profile does not say.
+    var isDevelopment: Bool?
 
     /// Parses the decoded profile plist. `security cms -D` output may carry warning lines
     /// around the plist, so only the `<?xml … </plist>` part is read.
@@ -24,6 +30,10 @@ nonisolated struct ProvisioningProfile: Equatable, Sendable {
         profile.provisionedDevices = (dict["ProvisionedDevices"] as? [String]).map { Set($0.map { $0.uppercased() }) }
         profile.provisionsAllDevices = dict["ProvisionsAllDevices"] as? Bool ?? false
         profile.expirationDate = dict["ExpirationDate"] as? Date
+        profile.teams = Set(dict["TeamIdentifier"] as? [String] ?? [])
+        let entitlements = dict["Entitlements"] as? [String: Any]
+        profile.appID = entitlements?["application-identifier"] as? String
+        profile.isDevelopment = entitlements?["get-task-allow"] as? Bool
         return profile
     }
 

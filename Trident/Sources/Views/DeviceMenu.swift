@@ -22,6 +22,8 @@ struct DeviceMenuItems: View {
             Button(UIText.copyForApple(devices.count)) { state.copyToPasteboard(DeviceRegistration.appleFile(devices)) }
             Button(UIText.exportForApple(devices.count)) { state.exportForApple(devices) }
             Button("Open Apple's Registration Page") { state.openURL(DeviceRegistration.pageURL) }
+            Divider()
+            Button("Device Info…") { state.showDeviceInfo(deviceID) }
         }
     }
 }

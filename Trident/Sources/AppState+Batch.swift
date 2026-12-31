@@ -22,6 +22,7 @@ extension AppState {
             let profile = await ProfileReader.read(appURL: url)
             guard appURL == url else { return }   // another app was chosen meanwhile
             appProfile = profile
+            loadInstalledProfiles()
             if profile == nil {
                 appendLog("No readable embedded.mobileprovision; the provisioning profile check is skipped.")
             }

@@ -5,7 +5,8 @@
 //  Debug builds only: fake apps, devices and batches for checking the interface without a
 //  phone (spec mockups AF01–AF15, plus SIM01: phones and simulators, ARC01 and ARC02: a newer
 //  archive offered and chosen, IPA01–IPA04: unpacking an .ipa, one chosen, one that can't
-//  install, one refused). Launch with `-UIFixture AF05` and optionally
+//  install, one refused, DEV01–DEV04: devices missing from the profile, one that a new profile
+//  includes, the device info, checking IDs). Launch with `-UIFixture AF05` and optionally
 //  `-UIFixtureAppearance dark`. Uses a throwaway settings store; never lists devices,
 //  scans builds or installs. Release builds do not contain this file's code.
 //
@@ -241,6 +242,35 @@ enum UIFixtures {
             state.appURL = app.0
             state.appProfile = ProvisioningProfile(provisionedDevices: name == "IPA02" ? [a.id.uppercased(), b.id.uppercased()] : nil)
             if name == "IPA03" { state.fixturePreflightDeviceID = a.id }
+        case "DEV01", "DEV02":
+            // Only A is in the build's profile; D is checked and not connected.
+            func profile(_ letters: [String]) -> ProvisioningProfile {
+                ProvisioningProfile(provisionedDevices: Set(letters.map { id($0) }), expirationDate: Date().addingTimeInterval(90 * day),
+                                    teams: ["TEAMID0000"], appID: "PREFIX0000.com.example.*", isDevelopment: true)
+            }
+            state.switchApp(to: lumenID)
+            state.selection = TargetSelection(checked: [a.id, b.id, d.id], basis: .lastBatch(matchingGroupID: nil), isEdited: true)
+            state.appProfile = profile(["A"])
+            if name == "DEV02" { state.installedProfiles = [profile(["A", "B"])] }
+            state.fixturePreflightDeviceID = b.id
+        case "DEV03":
+            func embed(_ app: (URL, AppBundleInfo), days: Double, _ extra: [String: Any]) {
+                var plist = extra
+                plist["ExpirationDate"] = Date().addingTimeInterval(days * day)
+                try? PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+                    .write(to: app.0.appendingPathComponent(ProfileReader.fileName))
+            }
+            embed(lumen, days: 90, ["ProvisionedDevices": [a.id, b.id]])
+            embed(tidepool, days: 200, ["ProvisionedDevices": [c.id]])
+            embed(orbit, days: 300, ["ProvisionsAllDevices": true])
+            embed(quill, days: -3, ["ProvisionedDevices": [a.id]])
+            state.switchApp(to: lumenID)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { state.showDeviceInfo(a.id) }
+        case "DEV04":
+            state.switchApp(to: lumenID)
+            state.appProfile = ProvisioningProfile(provisionedDevices: [a.id], expirationDate: Date().addingTimeInterval(90 * day))
+            state.fixtureIDText = "\(a.name): \(a.id)\n00000000-000000000000000E\n00000000-0000-0000-0000-00000000000F\n00000000-0000"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { state.isCheckingIDs = true }
         case "AF15":
             state.devices = [a, b, c, d]
             state.switchApp(to: lumenID)
